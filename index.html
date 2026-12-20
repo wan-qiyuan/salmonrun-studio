@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>鲑鱼跑实证评级与预测台 V2 · Salmon Run Empirical Studio</title>
+<style>
+  :root {
+    --bg: #12151b; --bg2: #191d26; --card: #202531; --card2: #262c3a;
+    --border: #31394a; --text: #e8edf5; --muted: #94a3b8; --dim: #64748b;
+    --cyan: #22d3ee; --cyan-soft: rgba(34,211,238,.18);
+    --amber: #f59e0b; --amber-soft: rgba(245,158,11,.18);
+    --coral: #f87171; --coral-soft: rgba(248,113,113,.15);
+    --emerald: #34d399; --gold: #fbbf24; --violet: #a78bfa;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 13.5px; line-height: 1.45;
+  }
+  button, input, select { font-family: inherit; font-size: inherit; color: var(--text); }
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(18,21,27,.95); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 9px 18px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge { background: #0a0c10; border: 1px solid var(--border); color: var(--cyan); font-weight: 800; font-size: 11px; padding: 3px 8px; border-radius: 6px; letter-spacing: .4px; }
+  .brand h1 { margin: 0; font-size: 15.5px; font-weight: 800; }
+  .brand .sub { font-size: 11px; color: var(--muted); }
+  .tier-bar { display: inline-flex; background: #0d1016; border: 1px solid #394356; border-radius: 9px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+  .tier-btn { border: none; background: transparent; padding: 4px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer; transition: .12s; }
+  .tier-btn:hover { color: var(--text); }
+  .tier-btn.active { background: var(--cyan-soft); color: var(--cyan); }
+  .tier-btn[data-tier="max_333"].active { background: rgba(251,191,36,.22); color: var(--gold); }
+  .tier-btn[data-tier="evp_400"].active, .tier-btn[data-tier="high_evp"].active { background: rgba(52,211,153,.2); color: var(--emerald); }
+  .tier-btn[data-tier="evp_200"].active { background: rgba(248,113,113,.18); color: #fca5a5; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn { background: var(--bg2); border: 1px solid var(--border); padding: 5px 11px; border-radius: 8px; cursor: pointer; color: var(--muted); font-weight: 700; font-size: 12.5px; transition: .12s; }
+  .tab-btn:hover { color: var(--text); border-color: #4c5870; }
+  .tab-btn.active { background: var(--cyan-soft); color: var(--cyan); border-color: var(--cyan); }
+
+  .shell { max-width: 1560px; margin: 0 auto; padding: 14px 18px 36px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .card + .card { margin-top: 0; }
+  .stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-2-wide { display: grid; grid-template-columns: 1.12fr .88fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .split { display: grid; grid-template-columns: 344px minmax(0, 1fr); gap: 14px; align-items: start; }
+  @media (max-width: 1180px) { .grid-2, .grid-2-wide { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 1020px) { .split { grid-template-columns: 1fr; } .sidebar { position: static !important; max-height: 340px !important; } }
+
+  .sidebar { position: sticky; top: 102px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; max-height: calc(100vh - 118px); overflow: hidden; }
+  .filters { padding: 10px; border-bottom: 1px solid var(--border); display: grid; gap: 7px; }
+  .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .input, .select { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; outline: none; font-size: 12.5px; }
+  .input:focus, .select:focus { border-color: var(--cyan); }
+  .list-scroll { overflow-y: auto; flex: 1; padding: 7px; display: flex; flex-direction: column; gap: 5px; }
+  .item-card { background: var(--bg2); border: 1px solid transparent; border-radius: 8px; padding: 8px 9px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+  .item-card:hover { background: var(--card2); border-color: #414d64; }
+  .item-card.selected { border-color: var(--cyan); background: rgba(34,211,238,.09); }
+  .item-card.compare { border-color: var(--amber); background: rgba(245,158,11,.09); }
+  .item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .item-title { font-weight: 700; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-sub { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+  .score-pill { font-weight: 800; font-size: 11.5px; padding: 1px 6px; border-radius: 5px; background: #12151b; border: 1px solid var(--border); flex-shrink: 0; }
+  .score-pill.hi { color: var(--emerald); border-color: rgba(52,211,153,.4); }
+  .score-pill.mid { color: var(--cyan); border-color: rgba(34,211,238,.35); }
+  .score-pill.lo { color: var(--coral); border-color: rgba(248,113,113,.4); }
+
+  .btn { background: var(--bg2); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 600; transition: .12s; }
+  .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn.primary { border-color: var(--cyan); color: var(--cyan); background: rgba(34,211,238,.1); }
+  .btn.gold { border-color: var(--gold); color: var(--gold); background: rgba(251,191,36,.1); }
+  .btn.active { background: var(--cyan-soft); color: var(--cyan); border-color: var(--cyan); }
+  .cmp-btn { font-size: 10.5px; padding: 1px 5px; border-radius: 4px; background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer; }
+  .cmp-btn.active { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+
+  .seg { display: inline-flex; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg button { border: none; background: transparent; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .seg button.active { background: var(--cyan-soft); color: var(--cyan); }
+  .pill-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { background: var(--bg2); border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .pill.active { background: var(--cyan-soft); border-color: var(--cyan); color: var(--cyan); }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700; background: var(--bg2); border: 1px solid var(--border); color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+  .badge.cyan { color: var(--cyan); border-color: rgba(34,211,238,.4); background: rgba(34,211,238,.08); }
+  .badge.gold { color: var(--gold); border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.08); }
+  .badge.emerald { color: var(--emerald); border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.08); }
+  .badge.coral { color: var(--coral); border-color: rgba(248,113,113,.4); background: var(--coral-soft); }
+  .badge.amber { color: var(--amber); border-color: rgba(245,158,11,.4); background: var(--amber-soft); }
+
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .card-title { font-size: 14.5px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+  .dual-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 8px; }
+  .score-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .score-box.cyan { border-color: rgba(34,211,238,.4); }
+  .score-box.amber { border-color: rgba(245,158,11,.4); }
+  .score-box.emerald { border-color: rgba(52,211,153,.4); }
+  .score-box.violet { border-color: rgba(167,139,250,.4); }
+  .score-box .lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .score-box .val { font-size: 32px; font-weight: 900; line-height: 1.05; letter-spacing: -.5px; }
+  .score-box .val small { font-size: 15px; color: var(--muted); font-weight: 700; }
+  .score-box .sub { font-size: 11.5px; color: var(--muted); }
+  .pos { color: var(--emerald); } .neg { color: var(--coral); } .gold-t { color: var(--gold); } .cyan-t { color: var(--cyan); }
+
+  .w-icon { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; border-radius: 4px; background: rgba(0,0,0,.22); padding: 1px; }
+  .w-icon-lg { width: 38px; height: 38px; object-fit: contain; border-radius: 7px; background: rgba(0,0,0,.3); padding: 2px; }
+  .w-fallback { display: inline-flex; align-items: center; justify-content: center; background: #0f131a; color: var(--cyan); border: 1px solid var(--border); font-weight: 800; font-size: 11px; border-radius: 5px; flex-shrink: 0; }
+  .slot-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 720px) { .slot-grid { grid-template-columns: repeat(2, 1fr); } }
+  .slot-card { background: var(--bg2); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; transition: .12s; text-align: center; }
+  .slot-card:hover { border-color: #4f5f7a; background: var(--card2); }
+  .slot-card.active { border-color: var(--cyan); background: rgba(34,211,238,.1); }
+  .slot-card.kuma { border-color: rgba(251,191,36,.5); }
+  .slot-card .sname { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .slot-card .sdelta { font-size: 11px; color: var(--muted); }
+
+  .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; max-height: 290px; overflow-y: auto; padding-right: 4px; }
+  .pick-btn { background: var(--bg2); border: 1px solid var(--border); border-radius: 7px; padding: 5px 6px; cursor: pointer; display: flex; align-items: center; gap: 5px; font-size: 11px; text-align: left; }
+  .pick-btn:hover { border-color: var(--cyan); background: var(--card2); }
+  .pick-btn.kuma { border-color: rgba(251,191,36,.45); }
+  .pick-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .slider-wrap { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); background: var(--bg2); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px; }
+  .slider-wrap input[type=range] { width: 100px; accent-color: var(--cyan); }
+  .hbar-list { display: flex; flex-direction: column; gap: 6px; }
+  .hbar-row { display: grid; grid-template-columns: 145px 1fr 78px; gap: 8px; align-items: center; font-size: 12px; }
+  .hbar-track { position: relative; height: 9px; background: #12151b; border-radius: 5px; overflow: hidden; }
+  .hbar-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--dim); opacity: .7; }
+  .hbar-fill { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+
+  .tier-mini-strip { display: grid; grid-template-columns: repeat(7, minmax(72px, 1fr)); gap: 6px; overflow-x: auto; }
+  .tier-mini-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 7px; padding: 5px 7px; cursor: pointer; text-align: center; }
+  .tier-mini-box.active { border-color: var(--cyan); background: rgba(34,211,238,.1); }
+  .tier-mini-box .tk { font-size: 10px; color: var(--muted); }
+  .tier-mini-box .tv { font-size: 14px; font-weight: 800; }
+
+  .weak-box { background: var(--coral-soft); border: 1px solid rgba(248,113,113,.35); border-radius: 9px; padding: 8px 12px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12px; }
+  .weak-box.ok { background: rgba(52,211,153,.09); border-color: rgba(52,211,153,.3); }
+  .weak-pill { background: rgba(18,21,27,.6); border: 1px solid rgba(248,113,113,.4); color: #fecaca; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; }
+
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tbl th, .tbl td { padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: left; }
+  .tbl th { color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .tbl tr.clickable:hover { background: var(--card2); cursor: pointer; }
+  .tbl-wrap { overflow-x: auto; }
+  .heat-cell { text-align: center !important; font-weight: 700; border-radius: 4px; }
+  .wpn-chip { background: var(--bg2); border: 1px solid var(--border); border-radius: 7px; padding: 3px 8px 3px 5px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .wpn-chip:hover { border-color: var(--cyan); }
+  .wpn-chip.kuma { border-color: rgba(251,191,36,.45); }
+  .radar-box { display: flex; justify-content: center; align-items: center; min-height: 310px; }
+  .muted { color: var(--muted); font-size: 11.5px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.62); z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 820px; width: 100%; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 88vh; overflow: auto; }
+  .sc-node { cursor: pointer; transition: opacity .15s; }
+  .sc-node:hover .sc-ring { stroke: #ffffff !important; stroke-width: 2.2 !important; }
+  #scatter-tip {
+    position: fixed; z-index: 200; pointer-events: none; display: none;
+    background: rgba(16, 20, 27, 0.96); border: 1px solid #475569; border-radius: 10px;
+    padding: 9px 11px; box-shadow: 0 10px 28px rgba(0,0,0,.5); min-width: 190px;
+    backdrop-filter: blur(8px); font-size: 12px; line-height: 1.45;
+  }
+  #scatter-tip .st-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  #scatter-tip .st-row { display: flex; justify-content: space-between; gap: 12px; color: #cbd5e1; }
+  #scatter-tip .st-row b { font-weight: 800; }
+  #share-toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 250;
+    background: rgba(16, 185, 129, 0.95); color: #052e16; font-weight: 800; font-size: 13px;
+    padding: 8px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    display: none; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="top-row">
+    <div class="brand">
+      <span class="brand-badge">SALMON V2</span>
+      <div>
+        <h1>鲑鱼跑实证评级与未来阵容预测台</h1>
+        <div class="sub" id="hdr-sub">加载中...</div>
+      </div>
+    </div>
+    <div class="tier-bar" id="tier-bar"></div>
+  </div>
+  <div class="top-row">
+    <div class="tabs" id="tab-bar">
+      <button class="tab-btn active" data-tab="predict">🔮 未来阵容预测</button>
+      <button class="tab-btn" data-tab="rotations">📊 历史阵容分析</button>
+      <button class="tab-btn" data-tab="weapons">🔫 单武器评级</button>
+      <button class="tab-btn" data-tab="kings">👑 头目战专题</button>
+      <button class="tab-btn" data-tab="specials">⚡ 大招实证专题</button>
+      <button class="tab-btn" data-tab="audit">🧪 对比与验证</button>
+    </div>
+    <button class="btn primary" id="btn-share-top">🔗 复制分享链接</button>
+  </div>
+</header>
+
+<main class="shell">
+  <!-- TAB 1: PREDICTOR -->
+  <section class="view active" id="view-predict"></section>
+  <!-- TAB 2: ROTATIONS -->
+  <section class="view" id="view-rotations"></section>
+  <!-- TAB 3: WEAPONS -->
+  <section class="view" id="view-weapons"></section>
+  <!-- TAB 4: KINGS -->
+  <section class="view" id="view-kings"></section>
+  <!-- TAB 5: SPECIALS -->
+  <section class="view" id="view-specials"></section>
+  <!-- TAB 6: AUDIT -->
+  <section class="view" id="view-audit"></section>
+</main>
+
+<div class="modal-bg" id="picker-modal">
+  <div class="modal">
+    <div class="card-head" style="margin:0">
+      <div class="card-title" id="picker-title">选择武器槽位</div>
+      <button class="btn" id="picker-close">关闭</button>
+    </div>
+    <div class="filter-row">
+      <input class="input" id="picker-search" placeholder="搜索武器名称/英文/代号..." />
+      <select class="select" id="picker-cls"></select>
+    </div>
+    <div class="pill-bar">
+      <button class="btn primary" data-wild="?green">❓ 绿问号 (随机 87.5%常规+12.5%熊武)</button>
+      <button class="btn gold" data-wild="?gold">🌟 金问号 (纯熊武随机)</button>
+    </div>
+    <div class="picker-grid" id="picker-grid"></div>
+  </div>
+</div>
+
+<div id="scatter-tip"></div>
+<div id="share-toast"></div>
+<script src="icons.js"></script>
+<script src="core.js"></script>
+<script>
+(() => {
+  const D = window.SALMON_CORE || window.SALMON_DATA;
+  if (!D) { document.body.innerHTML = '<div style="padding:30px;color:#f87171">未找到 core.js 或 data.js</div>'; return; }
+  window.SALMON_TIERS = window.SALMON_TIERS || {};
+  if (!D.tiers) D.tiers = window.SALMON_TIERS;
+  const LOCAL_ICONS = window.SALMON_ICONS || {};
+  const VALID_TABS = new Set(['predict', 'rotations', 'weapons', 'kings', 'specials', 'audit']);
+  const VALID_TIER_KEYS = new Set(D.meta.tiers.map(t => t.key));
+
+  const W_MAP = new Map(D.weaponsBase.map(w => [w.code, w]));
+  const R_MAP = new Map(D.rotationsBase.map(r => [r.id, r]));
+  const ST_MAP = new Map(D.stages.map(s => [s.code, s]));
+  const REG_BOSSES = D.bossTypes.filter(b => b.is_event_only === 0);
+  const REG_BOSS_CODES = REG_BOSSES.map(b => b.code);
+  const KING_META = D.meta.king_meta;
+  const KING_CODES = KING_META.map(k => k.code);
+  const SPEC_CODES = D.meta.valid_special_codes;
+
+  const S = {
+    tier: 'max_333',
+    tab: 'predict',
+    // Predictor state
+    predStage: 'aramaki',
+    predSlots: ['sshooter', 'splatroller', 'splatcharger', 'explosher'],
+    predActiveSlot: 0,
+    predOverfWeight: 50,
+    predKingTide: 'normal',
+    predSwapKuma: false,
+    predMode: 'auto', // auto | fixed | unbiased
+    // Rotations state
+    rotSelected: D.rotationsBase.find(r => r.t === 'fixed')?.id || D.rotationsBase[0].id,
+    rotCompare: null,
+    rotEnv: 'pu', // pu | ov
+    rotBossMode: 'abs', // abs | rel
+    rotOverfWeight: 50,
+    rotTypeFilter: 'fixed',
+    rotStageFilter: 'all',
+    rotSearch: '',
+    rotSort: 'comp', // comp | overf | cons | syn
+    // Weapons state (pure physical outcomes: Ch2 Δ% clear & Ch2 Δ蛋 overfishing)
+    wpnSelected: 'kuma_blaster',
+    wpnCompare: null,
+    wpnBossMode: 'abs',
+    wpnClsFilter: 'all',
+    wpnShowKuma: true,
+    wpnSearch: '',
+    wpnSort: 'ch2', // ch2 | ch2_egg | ch1
+    // Audit scatter filters
+    auditShowKuma: true,
+    auditClsFilter: 'all',
+    // Kings state
+    kingSelected: 'rengo',
+    // Specials state
+    specSelected: 'kanitank',
+    specCompare: 'nicedama',
+  };
+
+  const tierObj = (k = S.tier) => D.tiers[k];
+  const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+  const round = (v, d = 1) => { const f = 10 ** d; return Math.round(v * f) / f; };
+  const fmtS = (v, d = 2, u = '') => v === null || v === undefined || !Number.isFinite(v) ? '-' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}${u}`;
+  const pillCls = (v) => v >= 58 ? 'hi' : v <= 42 ? 'lo' : 'mid';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+  const getWpnIcon = (code) => LOCAL_ICONS[code] || W_MAP.get(code)?.icon || '';
+  function wIconHtml(code, size = 22) {
+    if (code === '?green') return `<span class="w-fallback" style="width:${size}px;height:${size}px;color:#34d399;border-color:rgba(52,211,153,.5)">?</span>`;
+    if (code === '?gold') return `<span class="w-fallback" style="width:${size}px;height:${size}px;color:#fbbf24;border-color:rgba(251,191,36,.6)">★</span>`;
+    const w = W_MAP.get(code);
+    if (!w) return `<span class="w-fallback" style="width:${size}px;height:${size}px">?</span>`;
+    const cls = size >= 32 ? 'w-icon-lg' : 'w-icon';
+    return `<img class="${cls}" style="width:${size}px;height:${size}px" src="${esc(getWpnIcon(code))}" alt="${esc(w.zh)}" loading="lazy" onerror="this.outerHTML='<span class=\\'w-fallback\\' style=\\'width:${size}px;height:${size}px\\'>${esc(w.zh[0])}</span>'" />`;
+  }
+  const wLabel = (code) => code === '?green' ? '绿问号(随机)' : code === '?gold' ? '金问号(熊武)' : (W_MAP.get(code)?.zh || code);
+
+  // ---------- Lazy Tier Chunk Loader ----------
+  const TIER_PROMISES = new Map();
+  let prefetchStarted = false;
+  let renderSeq = 0;
+  function loadTier(key) {
+    if (D.tiers[key]) return Promise.resolve(D.tiers[key]);
+    if (TIER_PROMISES.has(key)) return TIER_PROMISES.get(key);
+    const p = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = `tier_${key}.js`;
+      s.async = true;
+      s.onload = () => {
+        if (D.tiers[key]) resolve(D.tiers[key]);
+        else reject(new Error(`Missing window.SALMON_TIERS[${key}]`));
+      };
+      s.onerror = () => { TIER_PROMISES.delete(key); reject(new Error(`Failed to load tier_${key}.js`)); };
+      document.head.appendChild(s);
+    });
+    TIER_PROMISES.set(key, p);
+    return p;
+  }
+  function ensureTiers(keys) {
+    const uniq = [...new Set(keys)].filter(k => VALID_TIER_KEYS.has(k));
+    return Promise.all(uniq.map(loadTier));
+  }
+  function prefetchOtherTiers() {
+    if (prefetchStarted) return;
+    prefetchStarted = true;
+    const queue = D.meta.tiers.map(t => t.key).filter(k => !D.tiers[k]);
+    const next = () => {
+      if (!queue.length) return;
+      const k = queue.shift();
+      loadTier(k).then(() => {
+        if (S.tab === 'audit' || S.tab === 'rotations' || S.tab === 'weapons') renderCurrentReady();
+        setTimeout(next, 120);
+      }).catch(() => setTimeout(next, 300));
+    };
+    setTimeout(next, 400);
+  }
+
+  // ---------- URL #hash Share Link ----------
+  function buildShareHash() {
+    const p = new URLSearchParams();
+    p.set('tab', S.tab);
+    p.set('tier', S.tier);
+    if (S.tab === 'predict') {
+      p.set('stage', S.predStage);
+      p.set('w', S.predSlots.join(','));
+      p.set('pm', S.predMode);
+      p.set('ow', String(S.predOverfWeight));
+    } else if (S.tab === 'rotations') {
+      p.set('rot', String(S.rotSelected));
+      p.set('env', S.rotEnv);
+      p.set('ow', String(S.rotOverfWeight));
+    } else if (S.tab === 'weapons') {
+      p.set('wpn', S.wpnSelected);
+      p.set('ws', S.wpnSort);
+    } else if (S.tab === 'kings') {
+      p.set('king', S.kingSelected);
+    } else if (S.tab === 'specials') {
+      p.set('spec', S.specSelected);
+      p.set('scmp', S.specCompare);
+    } else if (S.tab === 'audit') {
+      p.set('kuma', S.auditShowKuma ? '1' : '0');
+      p.set('cls', S.auditClsFilter);
+    }
+    return p.toString();
+  }
+  function applyHashState() {
+    const raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) return;
+    const p = new URLSearchParams(raw);
+    const tab = p.get('tab'); if (tab && VALID_TABS.has(tab)) S.tab = tab;
+    const tier = p.get('tier'); if (tier && VALID_TIER_KEYS.has(tier)) S.tier = tier;
+    const stage = p.get('stage'); if (stage && (stage === 'all' || ST_MAP.has(stage))) S.predStage = stage;
+    const wStr = p.get('w');
+    if (wStr) {
+      const arr = wStr.split(',').filter(c => c === '?green' || c === '?gold' || W_MAP.has(c));
+      if (arr.length === 4) S.predSlots = arr;
+    }
+    const pm = p.get('pm'); if (pm && ['auto', 'fixed', 'unbiased'].includes(pm)) S.predMode = pm;
+    const ow = p.get('ow'); if (ow !== null && Number.isFinite(Number(ow))) { const v = clamp(Math.round(Number(ow)), 0, 100); S.predOverfWeight = v; S.rotOverfWeight = v; }
+    const rot = Number(p.get('rot')); if (Number.isInteger(rot) && R_MAP.has(rot)) S.rotSelected = rot;
+    const env = p.get('env'); if (env === 'pu' || env === 'ov') S.rotEnv = env;
+    const wpn = p.get('wpn'); if (wpn && W_MAP.has(wpn)) S.wpnSelected = wpn;
+    const ws = p.get('ws'); if (ws && ['ch2', 'ch2_egg', 'ch1'].includes(ws)) S.wpnSort = ws;
+    const king = p.get('king'); if (king && KING_CODES.includes(king)) S.kingSelected = king;
+    const spec = p.get('spec'); if (spec && SPEC_CODES.includes(spec)) S.specSelected = spec;
+    const scmp = p.get('scmp'); if (scmp && SPEC_CODES.includes(scmp)) S.specCompare = scmp;
+    const kuma = p.get('kuma'); if (kuma === '0' || kuma === '1') S.auditShowKuma = kuma === '1';
+    const cls = p.get('cls'); if (cls && (cls === 'all' || D.weaponClasses.some(c => c.code === cls))) S.auditClsFilter = cls;
+  }
+  function copyShareLink() {
+    const hash = buildShareHash();
+    try { history.replaceState(null, '', '#' + hash); } catch {}
+    const url = location.href.split('#')[0] + '#' + hash;
+    const showToast = (msg) => {
+      const el = document.getElementById('share-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => showToast('✅ 已复制分享链接，可直接发给群友打开！')).catch(() => {
+        prompt('请复制以下分享链接：', url);
+      });
+    } else {
+      prompt('请复制以下分享链接：', url);
+    }
+  }
+
+  // ---------- Pure JS Predictor Mirror (exact parity with src/predictor.mjs) ----------
+  function buildPredProfiles(t) {
+    const out = {};
+    for (const w of D.weaponsBase) {
+      const tw = t.weapons[w.code];
+      out[w.code] = {
+        cls: w.cls, kuma: w.kuma, d: tw.d, b_abs: tw.b_abs,
+        king_d: Object.fromEntries(KING_CODES.map(kc => [kc, tw.kings[kc][0]])),
+      };
+    }
+    return out;
+  }
+  function resolveProf(code, profs, wilds) {
+    if (code === '?green' || code === '?gold') return wilds[code];
+    return profs[code] || wilds['?green'];
+  }
+  function computeTeamFeats(slots, profs, wilds) {
+    const bossCov = REG_BOSS_CODES.map(bc => {
+      const sc = slots.map(code => ({ code, val: resolveProf(code, profs, wilds)?.b_abs?.[bc] ?? 50 }));
+      sc.sort((a, b) => b.val - a.val);
+      const cov = 0.65 * sc[0].val + 0.35 * (sc[1]?.val ?? sc[0].val);
+      return { code: bc, cov: round(cov, 1), max: round(sc[0].val, 1), primaryCode: sc[0].code, isBlindSpot: sc[0].val < 48 };
+    });
+    const bossFloor = Math.min(...bossCov.map(b => b.cov));
+    const bossWeakCnt = bossCov.filter(b => b.isBlindSpot).length;
+    let crowdMax = -Infinity, minCarry = Infinity, clunky = 0;
+    const traitMean = [0, 0, 0, 0, 0, 0];
+    const clsSet = new Set(); let regCnt = 0;
+    for (const code of slots) {
+      const p = resolveProf(code, profs, wilds);
+      const d = p?.d || [50,50,50,50,50,50];
+      if (d[2] > crowdMax) crowdMax = d[2];
+      if (d[0] < minCarry) minCarry = d[0];
+      if (code === '?green' || code === '?gold') clunky += p.clunkyProb ?? 0;
+      else if (d[4] < 42 || d[2] < 40) clunky += 1;
+      for (let i = 0; i < 6; i++) traitMean[i] += d[i] * 0.25;
+      if (code !== '?green' && code !== '?gold' && !W_MAP.get(code)?.kuma) { regCnt++; clsSet.add(W_MAP.get(code)?.cls); }
+    }
+    return { fVec: [bossFloor - 50, bossWeakCnt, crowdMax - 50, minCarry - 50, Math.max(0, clunky - 1), regCnt > 0 ? Math.max(0, regCnt - clsSet.size) : 0], bossCov, traitMean };
+  }
+  function pctOf(sorted, val) {
+    if (!sorted?.length) return 50;
+    let lo = 0, hi = sorted.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] <= val) lo = m + 1; else hi = m; }
+    return round((lo / sorted.length) * 100, 1);
+  }
+  function cosSim(a, b) {
+    let n = 0, da = 0, db = 0;
+    for (let i = 0; i < a.length; i++) { const x = a[i]-50, y = b[i]-50; n += x*y; da += x*x; db += y*y; }
+    const d = Math.sqrt(da * db);
+    return d > 1e-12 ? n / d : 0;
+  }
+  function isUnbiasedPredMode(tierKey) {
+    return S.predMode === 'unbiased' || (S.predMode === 'auto' && (tierKey === 'max_333' || tierKey === 'high_evp'));
+  }
+  function getUnbiasedClrBeta(t) {
+    const regCodes = D.weaponsBase.filter(w => !w.kuma).map(w => w.code);
+    const kumaCodes = D.weaponsBase.filter(w => w.kuma).map(w => w.code);
+    const regMean = regCodes.reduce((a, c) => a + (t.weapons[c].ch2 ?? 0), 0) / (regCodes.length || 1);
+    const kumaMean = kumaCodes.reduce((a, c) => a + (t.weapons[c].ch2 ?? 0), 0) / (kumaCodes.length || 1);
+    const out = {};
+    const scale = 2.0; // wave-level pp -> match-level pp scaling across 3 waves
+    for (const w of D.weaponsBase) out[w.code] = ((t.weapons[w.code].ch2 ?? 0) - regMean) * scale;
+    out['?green'] = (0.875 * regMean + 0.125 * kumaMean - regMean) * scale;
+    out['?gold'] = (kumaMean - regMean) * scale;
+    return out;
+  }
+  function predictComp(tierKey, stageCode, slots, withNearest = true) {
+    const t = tierObj(tierKey), M = t.predictor, profs = buildPredProfiles(t), wilds = M.wildcards;
+    const feats = computeTeamFeats(slots, profs, wilds);
+    const stdX = feats.fVec.map((v, j) => (v - M.featMeans[j]) / (M.featStds[j] || 1));
+    const stIdx = stageCode !== 'all' ? (M.stageIdx[stageCode] ?? -1) : -1;
+    const dot = (a, b) => a.reduce((s, x, i) => s + x * (b[i] || 0), 0);
+    const stVec = new Array(M.stageCodes.length * 6).fill(0);
+    if (stIdx >= 0) for (let k = 0; k < 6; k++) stVec[stIdx * 6 + k] = (feats.traitMean[k] - 50) / 10;
+
+    const effectiveUnbiased = isUnbiasedPredMode(tierKey);
+    const clrBetaMap = effectiveUnbiased ? getUnbiasedClrBeta(t) : M.betaClr;
+    const wContrib = slots.map(c => ({ code: c, clr: round(clrBetaMap[c] ?? 0, 2), egg: round(M.betaEgg[c] ?? 0, 2) }));
+    const addClr = wContrib.reduce((s, x) => s + x.clr, 0);
+    const addEgg = wContrib.reduce((s, x) => s + x.egg, 0);
+    const synContrib = M.synLabels.map((label, j) => ({ label, raw: round(feats.fVec[j], 2), clr: round(effectiveUnbiased ? 0 : stdX[j] * (M.synWClr[j] || 0), 2), egg: round(stdX[j] * (M.synWEgg[j] || 0), 2) }));
+    const synClr = effectiveUnbiased ? 0 : synContrib.reduce((s, x) => s + x.clr, 0);
+    const synEgg = synContrib.reduce((s, x) => s + x.egg, 0);
+    const stClr = (!effectiveUnbiased && stIdx >= 0) ? round(dot(stVec, M.stageWClr), 2) : 0;
+    const stEgg = stIdx >= 0 ? round(dot(stVec, M.stageWEgg), 2) : 0;
+    const base = M.stageBase[stageCode] || M.stageBase.all;
+    const dClr = addClr + synClr + stClr, dEgg = addEgg + synEgg + stEgg;
+    const consT = effectiveUnbiased
+      ? round(clamp(50 + 10 * dClr / 3.5, 15, 95), 1)
+      : round(clamp(50 + 10 * (dClr - M.cal.clrMean) / (M.cal.clrStd || 1), 15, 95), 1);
+    const overfT = round(clamp(50 + 10 * (dEgg - M.cal.eggMean) / (M.cal.eggStd || 1), 15, 95), 1);
+    const kings = {};
+    for (const kc of KING_CODES) {
+      const lift = slots.reduce((a, c) => a + (resolveProf(c, profs, wilds)?.king_d?.[kc] ?? 0), 0);
+      const tb = base.kings?.[kc] || { low: 50, normal: 50, high: 50 };
+      kings[kc] = { lift: round(lift, 2), low: round(clamp(tb.low + lift, 0.5, 99), 1), normal: round(clamp(tb.normal + lift, 0.5, 99), 1), high: round(clamp(tb.high + lift, 0.5, 99), 1) };
+    }
+    let nearest = [];
+    if (withNearest) {
+      const concrete = slots.filter(c => c !== '?green' && c !== '?gold');
+      nearest = D.rotationsBase
+        .filter(r => r.t === 'fixed' && t.traitMeanByRot[r.id])
+        .map(r => {
+          const pool = r.w.slice(); let shared = 0;
+          for (const c of concrete) { const idx = pool.indexOf(c); if (idx >= 0) { shared++; pool.splice(idx, 1); } }
+          const sim = 0.65 * (shared / 4) + 0.35 * ((cosSim(feats.traitMean, t.traitMeanByRot[r.id]) + 1) * 0.5) + (stageCode !== 'all' && r.s === stageCode ? 0.06 : 0);
+          return { r, tr: t.rotations[r.id], shared, sim: round(sim, 3) };
+        })
+        .sort((a, b) => b.sim - a.sim || b.shared - a.shared)
+        .slice(0, 5);
+    }
+    return {
+      effectiveUnbiased,
+      predClrPct: round(clamp(base.clrPct + dClr, 5, 99.5), 2), dClr: round(dClr, 2), ciClr: M.ci95Clr,
+      predEgg: round(Math.max(40, base.egg + dEgg), 1), dEgg: round(dEgg, 2), ciEgg: M.ci95Egg,
+      consT, overfT, pctCons: pctOf(M.histConsSorted, consT), pctOverf: pctOf(M.histOverfSorted, overfT),
+      wContrib, synContrib, stClr, stEgg, base, bossCov: feats.bossCov, kings, nearest,
+    };
+  }
+  function getSwaps(tierKey, stageCode, slots, slotIdx, includeKuma) {
+    const base = predictComp(tierKey, stageCode, slots, false);
+    const list = D.weaponsBase
+      .filter(w => w.code !== slots[slotIdx] && (includeKuma || !w.kuma))
+      .map(w => {
+        const ns = slots.slice(); ns[slotIdx] = w.code;
+        const p = predictComp(tierKey, stageCode, ns, false);
+        return { code: w.code, dClr: round(p.dClr - base.dClr, 2), dEgg: round(p.dEgg - base.dEgg, 2), consT: p.consT, overfT: p.overfT };
+      });
+    return {
+      topCons: [...list].sort((a, b) => b.dClr - a.dClr).slice(0, 6),
+      topOverf: [...list].sort((a, b) => b.dEgg - a.dEgg).slice(0, 6),
+    };
+  }
+
+  // ---------- SVG Helpers ----------
+  function svgRadar(labels, seriesList, size = 340, minV = 15, maxV = 85) {
+    const cx = size / 2, cy = size / 2, rMax = size * 0.34, n = labels.length;
+    const pt = (i, v) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+      const r = clamp((v - minV) / (maxV - minV), 0.03, 1.05) * rMax;
+      return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    };
+    const rings = [30, 50, 70].map(val => {
+      const pts = labels.map((_, i) => pt(i, val).join(',')).join(' ');
+      const dash = val === 50 ? 'stroke-dasharray="4 3" stroke="#64748b" stroke-width="1.3"' : 'stroke="#2b3344" stroke-width="1"';
+      return `<polygon points="${pts}" fill="none" ${dash} />`;
+    }).join('');
+    const spokes = labels.map((lbl, i) => {
+      const [x2, y2] = pt(i, maxV);
+      const [lx, ly] = pt(i, maxV + (n > 8 ? 11 : 10));
+      const v0 = seriesList[0]?.values?.[i] ?? 50;
+      const fill = v0 < 38 ? '#f87171' : '#cbd5e1';
+      return `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#2b3344" stroke-width="1" /><text x="${lx}" y="${ly + 3}" text-anchor="middle" fill="${fill}" font-size="${n > 8 ? 10 : 11}" font-weight="${v0 < 38 ? 800 : 600}">${esc(lbl)}</text>`;
+    }).join('');
+    const polys = seriesList.map(s => {
+      const pts = s.values.map((v, i) => pt(i, v ?? 50).join(',')).join(' ');
+      const dots = s.values.map((v, i) => {
+        const [x, y] = pt(i, v ?? 50);
+        return `<circle cx="${x}" cy="${y}" r="3.2" fill="${s.stroke}"><title>${esc(labels[i])}: ${v ?? '-'}</title></circle>`;
+      }).join('');
+      return `<polygon points="${pts}" fill="${s.fill}" stroke="${s.stroke}" stroke-width="2" />${dots}`;
+    }).join('');
+    return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="max-width:100%;height:auto">${rings}${spokes}${polys}</svg>`;
+  }
+
+  function svgHistogram(bins, markVal, color = '#22d3ee', w = 190, h = 42) {
+    const maxC = Math.max(1, ...bins.map(b => b.count));
+    const bw = w / bins.length;
+    const bars = bins.map((b, i) => {
+      const bh = Math.max(1, (b.count / maxC) * (h - 6));
+      const hit = markVal >= b.lo && markVal < b.hi;
+      return `<rect x="${i * bw + 1}" y="${h - 4 - bh}" width="${Math.max(1, bw - 2)}" height="${bh}" rx="1" fill="${hit ? color : '#3f495e'}" />`;
+    }).join('');
+    const lo = bins[0].lo, hi = bins[bins.length - 1].hi;
+    const mx = clamp((markVal - lo) / (hi - lo), 0, 1) * w;
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${bars}<line x1="${mx}" y1="0" x2="${mx}" y2="${h - 2}" stroke="${color}" stroke-width="2" /></svg>`;
+  }
+
+  function svgQuadrant(points, xLabel, yLabel, highlightPt = null, qLabels = ['高稳高爆·真神', '偏爆蛋上限', '偏稳健过关', '双低陷阱']) {
+    const W = 500, H = 320, pad = 42;
+    const px = (v) => pad + clamp((v - 20) / 60, 0, 1) * (W - pad - 18);
+    const py = (v) => H - pad - clamp((v - 20) / 60, 0, 1) * (H - pad - 18);
+    const mx = px(50), my = py(50);
+    const dots = points.map(p => `<circle cx="${px(p.x)}" cy="${py(p.y)}" r="${p.r || 3.3}" fill="${p.color}" fill-opacity="${p.alpha ?? 0.72}" style="${p.click ? 'cursor:pointer' : ''}" ${p.click ? `data-qclick="${esc(p.click)}"` : ''}><title>${esc(p.tip)}</title></circle>`).join('');
+    let star = '';
+    if (highlightPt) {
+      const sx = px(highlightPt.x), sy = py(highlightPt.y);
+      star = `<circle cx="${sx}" cy="${sy}" r="12" fill="rgba(251,191,36,.24)" stroke="#fbbf24" stroke-width="2" /><circle cx="${sx}" cy="${sy}" r="5" fill="#fbbf24"><title>${esc(highlightPt.tip)}</title></circle><text x="${sx}" y="${sy - 16}" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="800">${esc(highlightPt.label || '')}</text>`;
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:320px">
+      <rect x="${mx}" y="18" width="${W - 18 - mx}" height="${my - 18}" fill="rgba(52,211,153,.05)" />
+      <rect x="${pad}" y="${my}" width="${mx - pad}" height="${H - pad - my}" fill="rgba(248,113,113,.04)" />
+      <line x1="${pad}" y1="${my}" x2="${W - 18}" y2="${my}" stroke="#4b5563" stroke-dasharray="4 3" />
+      <line x1="${mx}" y1="18" x2="${mx}" y2="${H - pad}" stroke="#4b5563" stroke-dasharray="4 3" />
+      <text x="${W - 22}" y="31" text-anchor="end" fill="#34d399" font-size="10.5" font-weight="700">${esc(qLabels[0])}</text>
+      <text x="${pad + 5}" y="31" fill="#fbbf24" font-size="10.5" font-weight="700">${esc(qLabels[1])}</text>
+      <text x="${W - 22}" y="${H - pad - 6}" text-anchor="end" fill="#22d3ee" font-size="10.5" font-weight="700">${esc(qLabels[2])}</text>
+      <text x="${pad + 5}" y="${H - pad - 6}" fill="#f87171" font-size="10.5" font-weight="700">${esc(qLabels[3])}</text>
+      <text x="${(pad + W - 18) / 2}" y="${H - 10}" text-anchor="middle" fill="#94a3b8" font-size="11">${esc(xLabel)} →</text>
+      <text x="14" y="${(18 + H - pad) / 2}" text-anchor="middle" fill="#94a3b8" font-size="11" transform="rotate(-90, 14, ${(18 + H - pad) / 2})">${esc(yLabel)} →</text>
+      ${dots}${star}
+    </svg>`;
+  }
+
+  function svgLineCurve(labels, vals, color = '#22d3ee', unit = '') {
+    const W = 440, H = 140, padL = 36, padR = 16, padT = 16, padB = 26;
+    const finite = vals.filter(v => Number.isFinite(v));
+    if (!finite.length) return '<div class="muted">暂无分段数据</div>';
+    const minV = Math.min(...finite, 40) - 4, maxV = Math.max(...finite, 60) + 4;
+    const xOf = (i) => padL + (i / Math.max(1, labels.length - 1)) * (W - padL - padR);
+    const yOf = (v) => padT + (1 - (v - minV) / (maxV - minV || 1)) * (H - padT - padB);
+    let pathD = '';
+    const dots = [];
+    vals.forEach((v, i) => {
+      if (!Number.isFinite(v)) return;
+      const x = xOf(i), y = yOf(v);
+      pathD += (pathD ? 'L' : 'M') + `${x},${y} `;
+      dots.push(`<circle cx="${x}" cy="${y}" r="3.5" fill="${color}"><title>${labels[i]}: ${v}${unit}</title></circle><text x="${x}" y="${y - 7}" text-anchor="middle" fill="#e2e8f0" font-size="9.5">${v}</text>`);
+    });
+    const xl = labels.map((l, i) => `<text x="${xOf(i)}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="9.5">${esc(l)}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:150px"><line x1="${padL}" y1="${yOf(50)}" x2="${W-padR}" y2="${yOf(50)}" stroke="#475569" stroke-dasharray="3 3" /><path d="${pathD}" fill="none" stroke="${color}" stroke-width="2" />${dots.join('')}${xl}</svg>`;
+  }
+
+  // ---------- Collision-Free Weapon-Logo Scatter Engine ----------
+  const SCATTER_TIPS = new Map();
+  function niceStep(span, targetTicks = 5) {
+    if (span <= 0) return 1;
+    const raw = span / targetTicks;
+    const mag = 10 ** Math.floor(Math.log10(raw));
+    const norm = raw / mag;
+    if (norm <= 1.2) return 1 * mag;
+    if (norm <= 2.5) return 2 * mag;
+    if (norm <= 5.5) return 5 * mag;
+    return 10 * mag;
+  }
+  function layoutScatterIcons(items, opts = {}) {
+    const W = opts.W ?? 780, H = opts.H ?? 480;
+    const padL = opts.padL ?? 62, padR = opts.padR ?? 30, padT = opts.padT ?? 32, padB = opts.padB ?? 48;
+    const iconSize = opts.iconSize ?? 24;
+    const r = iconSize / 2;
+    const xs = items.map(it => it.x), ys = items.map(it => it.y);
+    let xMin = opts.xMin ?? Math.min(...xs, 0);
+    let xMax = opts.xMax ?? Math.max(...xs, 0);
+    let yMin = opts.yMin ?? Math.min(...ys, 0);
+    let yMax = opts.yMax ?? Math.max(...ys, 0);
+    const xPad = Math.max((xMax - xMin) * 0.09, 0.25);
+    const yPad = Math.max((yMax - yMin) * 0.09, 0.15);
+    if (opts.xMin === undefined) xMin -= xPad;
+    if (opts.xMax === undefined) xMax += xPad;
+    if (opts.yMin === undefined) yMin -= yPad;
+    if (opts.yMax === undefined) yMax += yPad;
+    if (opts.sharedDomain) {
+      const lo = Math.min(xMin, yMin), hi = Math.max(xMax, yMax);
+      xMin = lo; yMin = lo; xMax = hi; yMax = hi;
+    }
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const xScale = (v) => padL + ((v - xMin) / (xMax - xMin || 1)) * plotW;
+    const yScale = (v) => H - padB - ((v - yMin) / (yMax - yMin || 1)) * plotH;
+    const minLoX = padL + r + 1, maxHiX = W - padR - r - 1;
+    const minLoY = padT + r + 1, maxHiY = H - padB - r - 1;
+
+    const nodes = items.map((it) => {
+      const tx = Math.max(minLoX, Math.min(maxHiX, xScale(it.x)));
+      const ty = Math.max(minLoY, Math.min(maxHiY, yScale(it.y)));
+      return { ...it, tx, ty, dx: tx, dy: ty, rad: r };
+    });
+
+    const pairDist = (a, b) => (a.kuma || b.kuma) ? iconSize + 3 : iconSize + 2;
+    const resolvePass = (iters, spring, pushFactor) => {
+      for (let step = 0; step < iters; step++) {
+        let moved = 0;
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const a = nodes[i], b = nodes[j];
+            let vx = a.dx - b.dx, vy = a.dy - b.dy;
+            let dist = Math.hypot(vx, vy);
+            const md = pairDist(a, b);
+            if (dist < md) {
+              if (dist < 1e-4) {
+                const ang = ((i * 7 + j * 13) % 360) * (Math.PI / 180);
+                vx = Math.cos(ang); vy = Math.sin(ang); dist = 1;
+              }
+              const push = (md - dist) * pushFactor;
+              const ux = vx / dist, uy = vy / dist;
+              a.dx += ux * push; a.dy += uy * push;
+              b.dx -= ux * push; b.dy -= uy * push;
+              moved++;
+            }
+          }
+        }
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          if (spring > 0) {
+            n.dx += (n.tx - n.dx) * spring;
+            n.dy += (n.ty - n.dy) * spring;
+          }
+          if (n.dx < minLoX) n.dx = minLoX;
+          else if (n.dx > maxHiX) n.dx = maxHiX;
+          if (n.dy < minLoY) n.dy = minLoY;
+          else if (n.dy > maxHiY) n.dy = maxHiY;
+        }
+        if (spring === 0 && moved === 0) break;
+      }
+    };
+    resolvePass(100, 0.07, 0.55);
+    resolvePass(140, 0.0, 0.58);
+    return { W, H, padL, padR, padT, padB, iconSize, xMin, xMax, yMin, yMax, nodes, xScale, yScale };
+  }
+
+  function svgWeaponLogoScatter(items, cfg) {
+    if (!items.length) return '<div class="muted" style="padding:20px">暂无武器数据</div>';
+    const layout = layoutScatterIcons(items, {
+      W: cfg.W ?? 780, H: cfg.H ?? 480,
+      padL: cfg.padL ?? 62, padR: cfg.padR ?? 30, padT: cfg.padT ?? 32, padB: cfg.padB ?? 48,
+      iconSize: cfg.iconSize ?? 24,
+      sharedDomain: Boolean(cfg.showDiagonal),
+    });
+    const { W, H, padL, padR, padT, padB, iconSize, xMin, xMax, yMin, yMax, nodes, xScale, yScale } = layout;
+    const r = iconSize / 2;
+    const plotId = cfg.plotId || ('sc_' + Math.random().toString(36).slice(2, 8));
+
+    // Gridlines & ticks
+    const xStep = niceStep(xMax - xMin, 6), yStep = niceStep(yMax - yMin, 5);
+    const xTicks = [], yTicks = [];
+    for (let v = Math.ceil(xMin / xStep) * xStep; v <= xMax + 1e-9; v += xStep) xTicks.push(Number(v.toFixed(4)));
+    for (let v = Math.ceil(yMin / yStep) * yStep; v <= yMax + 1e-9; v += yStep) yTicks.push(Number(v.toFixed(4)));
+
+    const fmtTick = (v, unit) => `${v > 0 ? '+' : ''}${Math.abs(v) < 1e-6 ? '0' : Number(v.toFixed(2))}${unit}`;
+    const gridSvg = [
+      ...xTicks.map(v => {
+        const x = xScale(v), isZ = Math.abs(v) < 1e-6;
+        return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H-padB}" stroke="${isZ?'#64748b':'#262f40'}" stroke-width="${isZ?1.4:1}" ${isZ?'stroke-dasharray="5 4"':''} /><text x="${x}" y="${H-padB+16}" text-anchor="middle" fill="${isZ?'#cbd5e1':'#94a3b8'}" font-size="10.5" font-weight="${isZ?700:500}">${esc(fmtTick(v, cfg.xUnit||''))}</text>`;
+      }),
+      ...yTicks.map(v => {
+        const y = yScale(v), isZ = Math.abs(v) < 1e-6;
+        return `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="${isZ?'#64748b':'#262f40'}" stroke-width="${isZ?1.4:1}" ${isZ?'stroke-dasharray="5 4"':''} /><text x="${padL-8}" y="${y+3.5}" text-anchor="end" fill="${isZ?'#cbd5e1':'#94a3b8'}" font-size="10.5" font-weight="${isZ?700:500}">${esc(fmtTick(v, cfg.yUnit||''))}</text>`;
+      }),
+    ].join('');
+
+    // Quadrant tint around (0, 0) if inside domain
+    let quadTint = '';
+    if (xMin < 0 && xMax > 0 && yMin < 0 && yMax > 0) {
+      const zx = xScale(0), zy = yScale(0);
+      quadTint = `<rect x="${zx}" y="${padT}" width="${W-padR-zx}" height="${zy-padT}" fill="rgba(52,211,153,.05)" /><rect x="${padL}" y="${zy}" width="${zx-padL}" height="${H-padB-zy}" fill="rgba(248,113,113,.04)" />`;
+    }
+
+    // Diagonal y = x for 40 vs 333 plots
+    let diagSvg = '';
+    if (cfg.showDiagonal) {
+      const x1 = xScale(xMin), y1 = yScale(xMin), x2 = xScale(xMax), y2 = yScale(xMax);
+      diagSvg = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="6 5" />
+        <text x="${padL+10}" y="${padT+34}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">↖ 对角线上方：333% 比传说40 更强</text>
+        <text x="${W-padR-10}" y="${H-padB-12}" text-anchor="end" fill="#38bdf8" font-size="10.5" font-weight="700" opacity="0.85">对角线下方：传说40 更顺手 ↘</text>`;
+    }
+
+    const qLabels = cfg.qLabels || [];
+    const qTextSvg = qLabels.length === 4 ? `
+      <text x="${W-padR-8}" y="${padT+16}" text-anchor="end" fill="#34d399" font-size="11" font-weight="800">${esc(qLabels[0])}</text>
+      <text x="${padL+8}" y="${padT+16}" fill="#fbbf24" font-size="11" font-weight="800">${esc(qLabels[1])}</text>
+      <text x="${W-padR-8}" y="${H-padB-26}" text-anchor="end" fill="#22d3ee" font-size="11" font-weight="800">${esc(qLabels[2])}</text>
+      <text x="${padL+8}" y="${H-padB-26}" fill="#f87171" font-size="11" font-weight="800">${esc(qLabels[3])}</text>
+    ` : '';
+
+    // Leader lines & anchor dots for displaced icons
+    const leadersSvg = nodes.map(n => {
+      const disp = Math.hypot(n.dx - n.tx, n.dy - n.ty);
+      if (disp <= 3.5) return '';
+      const dim = cfg.clsHighlight && cfg.clsHighlight !== 'all' && n.cls !== cfg.clsHighlight;
+      return `<line x1="${n.tx.toFixed(1)}" y1="${n.ty.toFixed(1)}" x2="${n.dx.toFixed(1)}" y2="${n.dy.toFixed(1)}" stroke="${n.kuma?'#fbbf24':'#94a3b8'}" stroke-opacity="${dim?0.1:0.45}" stroke-width="1" /><circle cx="${n.tx.toFixed(1)}" cy="${n.ty.toFixed(1)}" r="2.1" fill="${n.kuma?'#fbbf24':'#22d3ee'}" fill-opacity="${dim?0.15:0.78}" />`;
+    }).join('');
+
+    // Draw non-highlighted icons first, then highlighted/Grizzco on top
+    const ordered = [...nodes].sort((a, b) => {
+      const pa = (a.code === cfg.selectedCode ? 3 : 0) + (a.kuma ? 1 : 0);
+      const pb = (b.code === cfg.selectedCode ? 3 : 0) + (b.kuma ? 1 : 0);
+      return pa - pb;
+    });
+
+    const iconsSvg = ordered.map(n => {
+      const tipKey = `${plotId}:${n.code}`;
+      SCATTER_TIPS.set(tipKey, n);
+      const isSel = n.code === cfg.selectedCode;
+      const isDim = cfg.clsHighlight && cfg.clsHighlight !== 'all' && n.cls !== cfg.clsHighlight && !isSel;
+      const ringCol = isSel ? '#ffffff' : n.kuma ? '#fbbf24' : '#334155';
+      const ringW = isSel ? 2.6 : n.kuma ? 1.8 : 1.1;
+      const bgCol = n.kuma ? '#2a2210' : '#151a24';
+      const imgX = (n.dx - r + 1.5).toFixed(1), imgY = (n.dy - r + 1.5).toFixed(1), imgS = (iconSize - 3).toFixed(1);
+      return `<g class="sc-node" data-stip-key="${esc(tipKey)}" data-goto-wpn="${esc(n.code)}" opacity="${isDim ? 0.18 : 1}">
+        <circle class="sc-ring" cx="${n.dx.toFixed(1)}" cy="${n.dy.toFixed(1)}" r="${(r + 0.8).toFixed(1)}" fill="${bgCol}" stroke="${ringCol}" stroke-width="${ringW}" />
+        <image href="${esc(n.icon)}" x="${imgX}" y="${imgY}" width="${imgS}" height="${imgS}" preserveAspectRatio="xMidYMid meet" onerror="this.nextElementSibling.style.display='block';this.remove();" />
+        <text x="${n.dx.toFixed(1)}" y="${(n.dy + 4).toFixed(1)}" text-anchor="middle" fill="${n.kuma?'#fbbf24':'#22d3ee'}" font-size="10" font-weight="800" style="display:none">${esc(n.zh[0])}</text>
+      </g>`;
+    }).join('');
+
+    const axesTitles = `
+      <text x="${(padL + W - padR) / 2}" y="${H - 12}" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="700">${esc(cfg.xLabel)} →</text>
+      <text x="16" y="${(padT + H - padB) / 2}" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="700" transform="rotate(-90, 16, ${(padT + H - padB) / 2})">${esc(cfg.yLabel)} →</text>
+    `;
+
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:${cfg.maxH || 520}px;display:block;background:#151922;border-radius:10px;border:1px solid #2b3344">
+      ${quadTint}${gridSvg}${diagSvg}${qTextSvg}${leadersSvg}${iconsSvg}${axesTitles}
+    </svg>`;
+  }
+
+  function bindScatterTips(rootEl) {
+    const tip = document.getElementById('scatter-tip');
+    rootEl.querySelectorAll('[data-stip-key]').forEach(g => {
+      g.onmouseenter = (e) => {
+        const n = SCATTER_TIPS.get(g.dataset.stipKey);
+        if (!n) return;
+        const rowsHtml = (n.tipRows || []).map(([k, v, cls]) => `<div class="st-row"><span>${esc(k)}</span><b class="${cls||''}">${esc(v)}</b></div>`).join('');
+        tip.innerHTML = `<div class="st-head">${wIconHtml(n.code, 28)}<div><div style="font-weight:800;color:#f1f5f9">${esc(n.zh)}</div><div style="font-size:10.5px;color:#94a3b8">${esc(n.cls_zh)} · 点击看武器详情</div></div></div>${rowsHtml}`;
+        tip.style.display = 'block';
+        moveTip(e);
+      };
+      g.onmousemove = moveTip;
+      g.onmouseleave = () => { tip.style.display = 'none'; };
+    });
+    function moveTip(e) {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      let lx = e.clientX + 14, ly = e.clientY + 14;
+      if (lx + 230 > vw) lx = e.clientX - 230;
+      if (ly + 140 > vh) ly = e.clientY - 140;
+      tip.style.left = lx + 'px';
+      tip.style.top = ly + 'px';
+    }
+  }
+
+  function hbarList(items, minV = -10, maxV = 10, unit = '') {
+    const mid = (0 - minV) / (maxV - minV) * 100;
+    return `<div class="hbar-list">${items.map(it => {
+      const pct = clamp((it.val - minV) / (maxV - minV), 0, 1) * 100;
+      const left = Math.min(mid, pct), width = Math.abs(pct - mid);
+      const col = it.val >= 0 ? (it.posCol || '#34d399') : (it.negCol || '#f87171');
+      return `<div class="hbar-row"><div style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.icon || ''}<span>${esc(it.label)}</span></div><div class="hbar-track"><div class="hbar-mid" style="left:${mid}%"></div><div class="hbar-fill" style="left:${left}%;width:${Math.max(1, width)}%;background:${col}"></div></div><div style="text-align:right;font-weight:700;color:${col}">${it.display || fmtS(it.val, 2, unit)}</div></div>`;
+    }).join('')}</div>`;
+  }
+
+  function exportCardPng(title, subtitle, scorePairs, radarLabels, radarSeries) {
+    const c = document.createElement('canvas'); c.width = 960; c.height = 560;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#14171d'; ctx.fillRect(0, 0, 960, 560);
+    ctx.fillStyle = '#202531'; ctx.fillRect(24, 24, 912, 512);
+    ctx.fillStyle = '#22d3ee'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('SALMON RUN V2 · ' + (D.meta.tiers.find(x => x.key === S.tier)?.short || S.tier), 48, 60);
+    ctx.fillStyle = '#f1f5f9'; ctx.font = 'bold 26px sans-serif'; ctx.fillText(title, 48, 96);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '14px sans-serif'; ctx.fillText(subtitle, 48, 122);
+    scorePairs.forEach((p, i) => {
+      const x = 48 + i * 210;
+      ctx.fillStyle = '#94a3b8'; ctx.font = '13px sans-serif'; ctx.fillText(p[0], x, 172);
+      ctx.fillStyle = p[2] || '#e8edf5'; ctx.font = 'bold 34px sans-serif'; ctx.fillText(String(p[1]), x, 212);
+    });
+    // Draw radar
+    const cx = 690, cy = 330, rMax = 155, n = radarLabels.length;
+    const pt = (i, v) => { const a = -Math.PI/2 + 2*Math.PI*i/n; const r = clamp((v-15)/70, 0.03, 1.05)*rMax; return [cx + Math.cos(a)*r, cy + Math.sin(a)*r]; };
+    [30,50,70].forEach(val => { ctx.beginPath(); radarLabels.forEach((_,i)=>{ const [x,y]=pt(i,val); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.closePath(); ctx.strokeStyle = val===50?'#64748b':'#334155'; ctx.setLineDash(val===50?[4,3]:[]); ctx.stroke(); });
+    ctx.setLineDash([]);
+    radarSeries.forEach(s => {
+      ctx.beginPath(); s.values.forEach((v,i)=>{ const [x,y]=pt(i,v??50); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.closePath();
+      ctx.fillStyle = s.fill; ctx.fill(); ctx.strokeStyle = s.stroke; ctx.lineWidth = 2.5; ctx.stroke();
+    });
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    radarLabels.forEach((lbl, i) => { const [x,y]=pt(i, 95); ctx.fillText(lbl, x, y+4); });
+    const a = document.createElement('a'); a.download = `salmon_v2_${Date.now()}.png`; a.href = c.toDataURL('image/png'); a.click();
+  }
+
+  // ---------- Render Topbar ----------
+  function renderTopbar() {
+    const tm = D.meta.tiers.find(x => x.key === S.tier);
+    document.getElementById('hdr-sub').textContent = `${D.meta.total_matches.toLocaleString()} 局干净野排 · 当前档位 ${tm.label} (${tm.matches.toLocaleString()} 局) · 71 武器 · 4 头目 · 9 大招`;
+    document.getElementById('tier-bar').innerHTML = D.meta.tiers.map(t => `<button class="tier-btn ${t.key===S.tier?'active':''}" data-tier="${t.key}">${esc(t.short)}</button>`).join('');
+    document.querySelectorAll('#tier-bar .tier-btn').forEach(b => b.onclick = () => { S.tier = b.dataset.tier; renderAll(); });
+    document.querySelectorAll('#tab-bar .tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === S.tab);
+      b.onclick = () => { const tp = document.getElementById('scatter-tip'); if (tp) tp.style.display = 'none'; S.tab = b.dataset.tab; renderAll(); };
+    });
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + S.tab));
+  }
+
+  // ---------- Weapon Picker Modal ----------
+  function openPicker(slotIdx) {
+    S.predActiveSlot = slotIdx;
+    document.getElementById('picker-title').textContent = `选择第 ${slotIdx + 1} 号武器槽位`;
+    const clsSel = document.getElementById('picker-cls');
+    if (!clsSel.options.length) {
+      clsSel.innerHTML = `<option value="all">全部类别</option>` + D.weaponClasses.map(c => `<option value="${c.code}">${esc(c.name_zh)}</option>`).join('');
+    }
+    document.getElementById('picker-modal').classList.add('open');
+    renderPickerGrid();
+  }
+  function renderPickerGrid() {
+    const q = document.getElementById('picker-search').value.trim().toLowerCase();
+    const cls = document.getElementById('picker-cls').value;
+    const list = D.weaponsBase.filter(w => (cls === 'all' || w.cls === cls) && (!q || w.zh.toLowerCase().includes(q) || w.en.toLowerCase().includes(q) || w.code.includes(q)));
+    document.getElementById('picker-grid').innerHTML = list.map(w => `<button class="pick-btn ${w.kuma?'kuma':''}" data-code="${w.code}">${wIconHtml(w.code, 22)}<span>${esc(w.zh)}</span></button>`).join('');
+    document.querySelectorAll('#picker-grid .pick-btn').forEach(b => b.onclick = () => {
+      S.predSlots[S.predActiveSlot] = b.dataset.code;
+      document.getElementById('picker-modal').classList.remove('open');
+      renderPredict();
+    });
+  }
+  document.getElementById('picker-close').onclick = () => document.getElementById('picker-modal').classList.remove('open');
+  document.getElementById('picker-search').oninput = renderPickerGrid;
+  document.getElementById('picker-cls').onchange = renderPickerGrid;
+  document.querySelectorAll('[data-wild]').forEach(b => b.onclick = () => {
+    S.predSlots[S.predActiveSlot] = b.dataset.wild;
+    document.getElementById('picker-modal').classList.remove('open');
+    renderPredict();
+  });
+
+  // ---------- TAB 1: PREDICTOR ----------
+  function renderPredict() {
+    const el = document.getElementById('view-predict');
+    const t = tierObj(), M = t.predictor, bt = M.backtest;
+    const p = predictComp(S.tier, S.predStage, S.predSlots, true);
+    const wO = S.predOverfWeight / 100, bal = round(wO * p.overfT + (1 - wO) * p.consT, 1);
+    const swaps = getSwaps(S.tier, S.predStage, S.predSlots, S.predActiveSlot, S.predSwapKuma);
+    const qPts = D.rotationsBase.filter(r => r.t === 'fixed' && t.rotations[r.id].n >= 20).map(r => {
+      const tr = t.rotations[r.id];
+      return { x: tr.pu_cons, y: tr.pu_overf, color: tr.pu_overf>=50&&tr.pu_cons>=50?'#34d399':tr.pu_overf>=50?'#fbbf24':tr.pu_cons>=50?'#22d3ee':'#f87171', alpha: .55, click: r.id, tip: `${r.ts.slice(0,10)} ${r.s_zh} | 乱获 ${tr.pu_overf} / 0miss ${tr.pu_cons}` };
+    });
+    const blindSpots = p.bossCov.filter(b => b.isBlindSpot);
+    const stOpts = `<option value="all">全图均值</option>` + D.stages.map(s => `<option value="${s.code}" ${s.code===S.predStage?'selected':''}>${esc(s.name_zh)}</option>`).join('');
+
+    const contribItems = [
+      ...p.wContrib.map(x => ({ label: wLabel(x.code), icon: wIconHtml(x.code, 18), val: x.clr, display: `${fmtS(x.clr,2,'%')} / ${fmtS(x.egg,1,'蛋')}` })),
+      ...p.synContrib.filter(x => Math.abs(x.clr) >= 0.05 || Math.abs(x.egg) >= 0.05).map(x => ({ label: '协同:' + x.label, val: x.clr, display: `${fmtS(x.clr,2,'%')} / ${fmtS(x.egg,1,'蛋')}`, posCol: '#22d3ee', negCol: '#f59e0b' })),
+      { label: '地图适配交互', val: p.stClr, display: `${fmtS(p.stClr,2,'%')} / ${fmtS(p.stEgg,1,'蛋')}`, posCol: '#a78bfa', negCol: '#f87171' },
+    ];
+
+    el.innerHTML = `<div class="stack">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🔮 未来未见阵容预测器 <span class="badge cyan">${esc(D.meta.tiers.find(x=>x.key===S.tier).label)}</span></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+            <select class="select" style="width:160px" id="pred-stage">${stOpts}</select>
+            <div class="seg" id="pred-mode">
+              <button data-pm="auto" class="${S.predMode==='auto'?'active':''}">自动优选</button>
+              <button data-pm="fixed" class="${S.predMode==='fixed'?'active':''}">固定班回归</button>
+              <button data-pm="unbiased" class="${S.predMode==='unbiased'?'active':''}">全绿随机无偏</button>
+            </div>
+            <button class="btn" id="pred-rand">随机 4 把常规</button>
+            <button class="btn primary" id="pred-meta">强班示例</button>
+            <button class="btn gold" id="pred-gold">全金问号</button>
+            <button class="btn" id="pred-green">全绿问号</button>
+            <button class="btn primary" id="pred-share">🔗 分享这套预测</button>
+            <div class="slider-wrap">乱获权重 <input type="range" id="pred-w" min="0" max="100" value="${S.predOverfWeight}" /><b>${S.predOverfWeight}%</b></div>
+          </div>
+        </div>
+        <div class="slot-grid">
+          ${S.predSlots.map((c, idx) => `<div class="slot-card ${idx===S.predActiveSlot?'active':''} ${(W_MAP.get(c)?.kuma||c==='?gold')?'kuma':''}" data-slot="${idx}">
+            ${wIconHtml(c, 38)}
+            <div class="sname">${esc(wLabel(c))}</div>
+            <div class="sdelta">Δ胜 ${fmtS(p.wContrib[idx].clr,2,'%')} · Δ蛋 ${fmtS(p.wContrib[idx].egg,1)}</div>
+            <button class="btn" style="padding:2px 8px;font-size:11px" data-pick="${idx}">更换武器</button>
+          </div>`).join('')}
+        </div>
+        <div class="dual-scores">
+          <div class="score-box amber"><div class="lbl">预计乱获上限分 (过关局均蛋)</div><div class="val gold-t">${p.overfT} <small>P${p.pctOverf}</small></div><div class="sub">预计 <b>${p.predEgg}</b> 蛋 (Δ${fmtS(p.dEgg,1)} · 95%CI ±${p.ciEgg}蛋)</div></div>
+          <div class="score-box cyan"><div class="lbl">预计 0miss 稳健分 (${p.effectiveUnbiased?'无偏绿随通道':'固定班回归'})</div><div class="val cyan-t">${p.consT} <small>P${p.pctCons}</small></div><div class="sub">预计 <b>${p.predClrPct}%</b> (Δ${fmtS(p.dClr,2,'%')} ${p.effectiveUnbiased?'· 全绿无偏估算':'· 95%CI ±'+p.ciClr+'%'})</div></div>
+          <div class="score-box emerald"><div class="lbl">按当前滑块综合 (${S.predOverfWeight}/${100-S.predOverfWeight})</div><div class="val">${bal}</div><div class="sub">地图基线: ${p.base.clrPct}% / ${p.base.egg} 蛋</div></div>
+          <div class="score-box violet"><div class="lbl">2026 时间盲测可信度 (${bt.test_n} 班)</div><div class="val" style="font-size:22px;padding-top:6px">胜 <i>r</i>=${bt.full_r_clr} · 蛋 <i>r</i>=${bt.full_r_egg}</div><div class="sub">盲测 MAE: ±${bt.full_mae_clr}% / ±${bt.full_mae_egg}蛋 (${bt.test_start}~${bt.test_end})</div></div>
+        </div>
+        ${p.effectiveUnbiased ? `<div style="margin-top:9px;padding:7px 11px;border-radius:8px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:#fde68a;font-size:12px">⚠️ <b>无偏模式已启用：</b>高危固定班存在幸存者筛选偏差（高手专挑难班冲 333%），当前 0miss 预测已自动采用无偏全绿随机通道，乱获上限沿用固定班+协同模型。</div>` : ''}
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">坐标定位：历史固定班「乱获 × 0miss」云图</div><span class="muted">金星 = 当前预测阵容，点击任意圆点看历史详情</span></div>
+          ${svgQuadrant(qPts, '0miss 稳健分', '乱获上限分', { x: p.consT, y: p.overfT, label: '预测阵容', tip: `预测: 0miss ${p.consT} / 乱获 ${p.overfT}` })}
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">预测归因拆解 (胜率 Δ% / 过关均蛋 Δ蛋)</div><span class="muted">协同开关: 胜 ${bt.syn_scale_clr} / 蛋 ${bt.syn_scale_egg}</span></div>
+          ${hbarList(contribItems, -8, 8)}
+          <div style="margin-top:12px" class="weak-box ${blindSpots.length?'':'ok'}">
+            <span style="font-weight:800;color:${blindSpots.length?'#f87171':'#34d399'}">${blindSpots.length ? '团队 Boss 盲区警告' : '11-Boss 覆盖健康无明显死穴'}</span>
+            ${blindSpots.map(b => `<span class="weak-pill">${esc(REG_BOSSES.find(x=>x.code===b.code)?.name_zh)} (最高 ${b.max})</span>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">预测团队 11-Boss 覆盖雷达 & 主责分工</div><span class="muted">0.65×最强 + 0.35×次强</span></div>
+          <div class="grid-2-wide" style="align-items:center">
+            <div class="radar-box">${svgRadar(REG_BOSSES.map(b=>b.name_zh), [{ values: p.bossCov.map(b=>b.cov), stroke:'#22d3ee', fill:'rgba(34,211,238,.2)' }], 300)}</div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>巨鲑</th><th>覆盖</th><th>主责</th></tr></thead><tbody>
+              ${p.bossCov.map(b => `<tr><td>${esc(REG_BOSSES.find(x=>x.code===b.code)?.name_zh)}</td><td class="${b.isBlindSpot?'neg':b.cov>=60?'pos':''}"><b>${b.cov}</b></td><td><span style="display:inline-flex;align-items:center;gap:4px">${wIconHtml(b.primaryCode,16)}${esc(wLabel(b.primaryCode))}</span></td></tr>`).join('')}
+            </tbody></table></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">预测 4 头目击败率</div>
+              <div class="seg" id="pred-tide">${['low','normal','high'].map(td => `<button data-td="${td}" class="${S.predKingTide===td?'active':''}">${td==='low'?'干潮':td==='normal'?'普通潮':'满潮'}</button>`).join('')}</div>
+            </div>
+            <div class="grid-4">
+              ${KING_META.map(km => {
+                const kp = p.kings[km.code];
+                return `<div class="score-box"><div class="lbl">${esc(km.name_zh)}</div><div class="val" style="font-size:24px">${kp[S.predKingTide]}%</div><div class="sub ${kp.lift>=0?'pos':'neg'}">阵容 ${fmtS(kp.lift,1,'%')}</div></div>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">What-If 单槽位替换建议（第 ${S.predActiveSlot+1} 槽: ${esc(wLabel(S.predSlots[S.predActiveSlot]))}）</div>
+              <label class="muted" style="cursor:pointer"><input type="checkbox" id="swap-kuma" ${S.predSwapKuma?'checked':''}/> 含熊武</label>
+            </div>
+            <div class="grid-2">
+              <div><div class="muted" style="margin-bottom:4px"><b>▲ 提升 0miss 最明显</b></div><div class="hbar-list">${swaps.topCons.map(x => `<div class="item-card" style="padding:5px 7px;flex-direction:row;justify-content:space-between;align-items:center" data-apply="${x.code}"><span style="display:flex;align-items:center;gap:5px">${wIconHtml(x.code,18)}${esc(wLabel(x.code))}</span><span class="pos" style="font-size:11px;font-weight:700">${fmtS(x.dClr,2,'%')} / ${fmtS(x.dEgg,1)}</span></div>`).join('')}</div></div>
+              <div><div class="muted" style="margin-bottom:4px"><b>▲ 提升 乱获 最明显</b></div><div class="hbar-list">${swaps.topOverf.map(x => `<div class="item-card" style="padding:5px 7px;flex-direction:row;justify-content:space-between;align-items:center" data-apply="${x.code}"><span style="display:flex;align-items:center;gap:5px">${wIconHtml(x.code,18)}${esc(wLabel(x.code))}</span><span class="gold-t" style="font-size:11px;font-weight:700">${fmtS(x.dEgg,1,'蛋')} / ${fmtS(x.dClr,2,'%')}</span></div>`).join('')}</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">历史最相似 5 个真实固定班（交叉参照）</div><span class="muted">按武器重合度 + 6 维职能余弦相似度匹配</span></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>日期</th><th>地图</th><th>武器阵容</th><th>重合</th><th>相似度</th><th>实际过关率</th><th>实际过关均蛋</th><th>0miss / 乱获</th><th>样本</th></tr></thead><tbody>
+          ${p.nearest.map(x => `<tr class="clickable" data-goto-rot="${x.r.id}"><td>${x.r.ts.slice(0,10)}</td><td>${esc(x.r.s_zh)}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap">${x.r.w.map(c=>`<span class="wpn-chip">${wIconHtml(c,16)}${esc(wLabel(c))}</span>`).join('')}</div></td><td>${x.shared}/4</td><td>${x.sim}</td><td>${x.tr.clr ?? '-'}%</td><td>${x.tr.cegg ?? '-'}</td><td><b>${x.tr.pu_cons}</b> / <b class="gold-t">${x.tr.pu_overf}</b></td><td>${x.tr.n}</td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+    </div>`;
+
+    document.getElementById('pred-stage').onchange = e => { S.predStage = e.target.value; renderPredict(); };
+    document.getElementById('pred-w').oninput = e => { S.predOverfWeight = Number(e.target.value); renderPredict(); };
+    el.querySelectorAll('#pred-mode button').forEach(b => b.onclick = () => { S.predMode = b.dataset.pm; renderPredict(); });
+    document.getElementById('pred-rand').onclick = () => {
+      const reg = D.weaponsBase.filter(w => !w.kuma).map(w => w.code);
+      S.predSlots = [0,1,2,3].map(() => reg[Math.floor(Math.random() * reg.length)]);
+      renderPredict();
+    };
+    document.getElementById('pred-meta').onclick = () => { S.predSlots = ['sshooter', 'splatroller', 'kuma_charger', 'explosher']; renderPredict(); };
+    document.getElementById('pred-gold').onclick = () => { S.predSlots = ['?gold','?gold','?gold','?gold']; renderPredict(); };
+    document.getElementById('pred-green').onclick = () => { S.predSlots = ['?green','?green','?green','?green']; renderPredict(); };
+    document.getElementById('pred-share').onclick = copyShareLink;
+    document.getElementById('swap-kuma').onchange = e => { S.predSwapKuma = e.target.checked; renderPredict(); };
+    el.querySelectorAll('#pred-tide button').forEach(b => b.onclick = () => { S.predKingTide = b.dataset.td; renderPredict(); });
+    el.querySelectorAll('[data-slot]').forEach(c => c.onclick = e => { if (e.target.dataset.pick !== undefined) return; S.predActiveSlot = Number(c.dataset.slot); renderPredict(); });
+    el.querySelectorAll('[data-pick]').forEach(b => b.onclick = e => { e.stopPropagation(); openPicker(Number(b.dataset.pick)); });
+    el.querySelectorAll('[data-apply]').forEach(c => c.onclick = () => { S.predSlots[S.predActiveSlot] = c.dataset.apply; renderPredict(); });
+    el.querySelectorAll('[data-goto-rot]').forEach(r => r.onclick = () => { S.rotSelected = Number(r.dataset.gotoRot); S.tab = 'rotations'; renderAll(); });
+    el.querySelectorAll('[data-qclick]').forEach(c => c.onclick = () => { S.rotSelected = Number(c.dataset.qclick); S.tab = 'rotations'; renderAll(); });
+  }
+
+  // ---------- TAB 2: ROTATIONS ----------
+  function renderRotations() {
+    const el = document.getElementById('view-rotations');
+    const t = tierObj(), wO = S.rotOverfWeight / 100;
+    const scoreOf = (tr) => S.rotEnv === 'ov' ? round(wO * tr.ov_overf + (1-wO) * tr.ov_cons, 1) : round(wO * tr.pu_overf + (1-wO) * tr.pu_cons, 1);
+    const overfOf = (tr) => S.rotEnv === 'ov' ? tr.ov_overf : tr.pu_overf;
+    const consOf = (tr) => S.rotEnv === 'ov' ? tr.ov_cons : tr.pu_cons;
+    const dimsOf = (tr) => S.rotEnv === 'ov' ? tr.ov_d : tr.pu_d;
+
+    const q = S.rotSearch.trim().toLowerCase();
+    const list = D.rotationsBase.filter(r => {
+      if (S.rotTypeFilter !== 'all' && r.t !== S.rotTypeFilter) return false;
+      if (S.rotStageFilter !== 'all' && r.s !== S.rotStageFilter) return false;
+      if (q && !r.s_zh.includes(q) && !r.ts.includes(q) && !r.w.some(c => wLabel(c).toLowerCase().includes(q) || c.includes(q))) return false;
+      return true;
+    }).sort((a, b) => {
+      const ta = t.rotations[a.id], tb = t.rotations[b.id];
+      if (S.rotSort === 'overf') return overfOf(tb) - overfOf(ta);
+      if (S.rotSort === 'cons') return consOf(tb) - consOf(ta);
+      if (S.rotSort === 'syn') return (tb.syn ?? -99) - (ta.syn ?? -99);
+      return scoreOf(tb) - scoreOf(ta);
+    });
+
+    const r = R_MAP.get(S.rotSelected) || list[0] || D.rotationsBase[0];
+    const tr = t.rotations[r.id];
+    const cmpR = S.rotCompare ? R_MAP.get(S.rotCompare) : null;
+    const cmpTr = cmpR ? t.rotations[cmpR.id] : null;
+    const qPts = list.filter(x => t.rotations[x.id].n >= 20).map(x => {
+      const tx = t.rotations[x.id];
+      return { x: consOf(tx), y: overfOf(tx), color: x.id===r.id?'#fbbf24':overfOf(tx)>=50&&consOf(tx)>=50?'#34d399':overfOf(tx)>=50?'#fbbf24':consOf(tx)>=50?'#22d3ee':'#f87171', alpha: .6, click: x.id, tip: `${x.ts.slice(0,10)} ${x.s_zh} | 0miss ${consOf(tx)} / 乱获 ${overfOf(tx)}` };
+    });
+
+    const rotSeries = [{ values: dimsOf(tr), stroke: '#22d3ee', fill: 'rgba(34,211,238,.22)' }];
+    if (cmpTr) rotSeries.push({ values: dimsOf(cmpTr), stroke: '#f59e0b', fill: 'rgba(245,158,11,.15)' });
+    const bossVals = (tx) => REG_BOSS_CODES.map(bc => S.rotBossMode === 'abs' ? tx.b_abs[bc] : tx.b_rel[bc]);
+    const bossSeries = [{ values: bossVals(tr), stroke: '#22d3ee', fill: 'rgba(34,211,238,.22)' }];
+    if (cmpTr) bossSeries.push({ values: bossVals(cmpTr), stroke: '#f59e0b', fill: 'rgba(245,158,11,.15)' });
+
+    el.innerHTML = `<div class="split">
+      <aside class="sidebar">
+        <div class="filters">
+          <input class="input" id="rot-q" placeholder="搜索地图/日期/武器..." value="${esc(S.rotSearch)}" />
+          <div class="filter-row">
+            <select class="select" id="rot-type">
+              <option value="fixed" ${S.rotTypeFilter==='fixed'?'selected':''}>常规固定班</option>
+              <option value="one_random" ${S.rotTypeFilter==='one_random'?'selected':''}>1 随班</option>
+              <option value="all_random_green" ${S.rotTypeFilter==='all_random_green'?'selected':''}>全绿随机</option>
+              <option value="all_random_gold" ${S.rotTypeFilter==='all_random_gold'?'selected':''}>全金熊武</option>
+              <option value="all" ${S.rotTypeFilter==='all'?'selected':''}>全部类型</option>
+            </select>
+            <select class="select" id="rot-stage"><option value="all">全部地图</option>${D.stages.map(s=>`<option value="${s.code}" ${S.rotStageFilter===s.code?'selected':''}>${esc(s.name_zh)}</option>`).join('')}</select>
+          </div>
+          <div class="filter-row">
+            <select class="select" id="rot-sort">
+              <option value="comp" ${S.rotSort==='comp'?'selected':''}>按滑块综合排序</option>
+              <option value="overf" ${S.rotSort==='overf'?'selected':''}>按乱获上限排序</option>
+              <option value="cons" ${S.rotSort==='cons'?'selected':''}>按 0miss 稳健排序</option>
+              <option value="syn" ${S.rotSort==='syn'?'selected':''}>按协同效应排序</option>
+            </select>
+            <span class="muted" style="align-self:center;text-align:right">共 ${list.length} 班</span>
+          </div>
+        </div>
+        <div class="list-scroll">
+          ${list.slice(0, 140).map(x => {
+            const tx = t.rotations[x.id], sc = scoreOf(tx);
+            return `<div class="item-card ${x.id===r.id?'selected':''} ${x.id===S.rotCompare?'compare':''}" data-rid="${x.id}">
+              <div class="item-top"><span class="item-title">${x.ts.slice(0,10)} · ${esc(x.s_zh)}</span><span class="score-pill ${pillCls(sc)}">${sc}</span></div>
+              <div class="item-sub"><span>乱获 ${overfOf(tx)} · 0miss ${consOf(tx)}</span><button class="cmp-btn ${x.id===S.rotCompare?'active':''}" data-rcmp="${x.id}">对比</button></div>
+              <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x.w.length ? x.w.map(wLabel).join(' / ') : x.t}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </aside>
+      <div class="stack">
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">${esc(r.s_zh)} · ${r.ts.slice(0,10)} <span class="badge">${esc(r.sea)}</span> <span class="badge cyan">${esc(r.t)}</span></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${r.w.map(c=>`<span class="wpn-chip ${W_MAP.get(c)?.kuma?'kuma':''}" data-goto-wpn="${c}">${wIconHtml(c,20)}${esc(wLabel(c))}</span>`).join('')}</div>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+              <div class="seg" id="rot-env"><button data-env="pu" class="${S.rotEnv==='pu'?'active':''}">纯阵容(去图)</button><button data-env="ov" class="${S.rotEnv==='ov'?'active':''}">综合环境</button></div>
+              <div class="slider-wrap">乱获 <input type="range" id="rot-w" min="0" max="100" value="${S.rotOverfWeight}" /><b>${S.rotOverfWeight}%</b></div>
+              ${r.w.length===4?`<button class="btn primary" id="rot-send-pred">送到预测器微调</button>`:''}
+              <button class="btn" id="rot-png">导出 PNG</button>
+            </div>
+          </div>
+          <div class="dual-scores">
+            <div class="score-box amber"><div class="lbl">乱获上限分 (过关均蛋+P90)</div><div class="val gold-t">${overfOf(tr)}</div><div class="sub">${svgHistogram(t.histograms.rot_overf, overfOf(tr), '#fbbf24')}</div></div>
+            <div class="score-box cyan"><div class="lbl">0miss 稳健分 (Log-Odds+硬仗)</div><div class="val cyan-t">${consOf(tr)}</div><div class="sub">${svgHistogram(t.histograms.rot_cons, consOf(tr), '#22d3ee')}</div></div>
+            <div class="score-box emerald"><div class="lbl">综合分 / 样本量</div><div class="val">${scoreOf(tr)} <small>${tr.n} 局</small></div><div class="sub">过关 ${tr.clr??'-'}% (${fmtS(S.rotEnv==='ov'?tr.ov_dc:tr.pu_dc,2,'%')}) · 过关均蛋 ${tr.cegg??'-'}</div></div>
+            <div class="score-box violet"><div class="lbl">协同分 / EX 击败率</div><div class="val" style="font-size:24px">${tr.syn ?? '-'} <small>/ ${tr.ev.ex_clr ?? '-'}%</small></div><div class="sub">P90蛋Δ ${fmtS(tr.p90_d,1)} · 均蛋Δ ${fmtS(S.rotEnv==='ov'?tr.ov_degg:tr.pu_degg,1)}</div></div>
+          </div>
+          <div class="tier-mini-strip" style="margin-top:10px">
+            ${D.meta.tiers.map(tm => { const dt = D.tiers[tm.key]; const tx = dt ? dt.rotations[r.id] : null; return `<div class="tier-mini-box ${tm.key===S.tier?'active':''}" data-stier="${tm.key}"><div class="tk">${esc(tm.short)}</div><div class="tv">${tx ? scoreOf(tx) : '·'}</div><div class="tk">${tx ? tx.n + ' 局' : '待加载'}</div></div>`; }).join('')}
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-head"><div class="card-title">6 维能力雷达（已移除少交大招惩罚）</div></div><div class="radar-box">${svgRadar(D.meta.rot_dim_labels, rotSeries)}</div></div>
+          <div class="card"><div class="card-head"><div class="card-title">11 种常驻巨大鲑鱼反制雷达</div><div class="seg" id="rot-bm"><button data-bm="abs" class="${S.rotBossMode==='abs'?'active':''}">绝对处理</button><button data-bm="rel" class="${S.rotBossMode==='rel'?'active':''}">相对短板</button></div></div><div class="radar-box">${svgRadar(REG_BOSSES.map(b=>b.name_zh), bossSeries)}</div></div>
+        </div>
+        <div class="weak-box ${tr.wp.length?'':'ok'}">
+          <span style="font-weight:800;color:${tr.wp.length?'#f87171':'#34d399'}">${tr.wp.length?'实证短板点':'无显著短板'}</span>
+          ${tr.wp.map(w => `<span class="weak-pill" title="${esc(w.detail)}">${esc(w.label)} (${w.score})</span>`).join('')}
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-head"><div class="card-title">「乱获 × 0miss」四象限图</div><span class="muted">点击圆点切换排班</span></div>${svgQuadrant(qPts, '0miss 稳健分', '乱获上限分', { x: consOf(tr), y: overfOf(tr), label: '当前班', tip: `${r.ts.slice(0,10)}` })}</div>
+          <div class="card"><div class="card-head"><div class="card-title">6 段传说危险度胜率偏离曲线 (Δ%)</div><span class="muted">传说40 → 333% MAX</span></div>${svgLineCurve(D.meta.hazard_bin_labels, D.meta.hazard_bins.map(b => S.rotEnv==='ov'?r.hz[b]?.ov_d_clr:r.hz[b]?.pu_d_clr), '#22d3ee', '%')}</div>
+        </div>
+      </div>
+    </div>`;
+
+    document.getElementById('rot-q').oninput = e => { S.rotSearch = e.target.value; renderRotations(); };
+    document.getElementById('rot-type').onchange = e => { S.rotTypeFilter = e.target.value; renderRotations(); };
+    document.getElementById('rot-stage').onchange = e => { S.rotStageFilter = e.target.value; renderRotations(); };
+    document.getElementById('rot-sort').onchange = e => { S.rotSort = e.target.value; renderRotations(); };
+    document.getElementById('rot-w').oninput = e => { S.rotOverfWeight = Number(e.target.value); renderRotations(); };
+    el.querySelectorAll('#rot-env button').forEach(b => b.onclick = () => { S.rotEnv = b.dataset.env; renderRotations(); });
+    el.querySelectorAll('#rot-bm button').forEach(b => b.onclick = () => { S.rotBossMode = b.dataset.bm; renderRotations(); });
+    el.querySelectorAll('[data-rid]').forEach(c => c.onclick = e => { if (e.target.dataset.rcmp) return; S.rotSelected = Number(c.dataset.rid); renderRotations(); });
+    el.querySelectorAll('[data-rcmp]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = Number(b.dataset.rcmp); S.rotCompare = S.rotCompare===id?null:id; renderRotations(); });
+    el.querySelectorAll('[data-stier]').forEach(b => b.onclick = () => { S.tier = b.dataset.stier; renderAll(); });
+    el.querySelectorAll('[data-goto-wpn]').forEach(c => c.onclick = () => { S.wpnSelected = c.dataset.gotoWpn; S.tab = 'weapons'; renderAll(); });
+    el.querySelectorAll('[data-qclick]').forEach(c => c.onclick = () => { S.rotSelected = Number(c.dataset.qclick); renderRotations(); });
+    const sp = document.getElementById('rot-send-pred');
+    if (sp) sp.onclick = () => { S.predStage = r.s; S.predSlots = r.w.slice(); S.tab = 'predict'; renderAll(); };
+    document.getElementById('rot-png').onclick = () => exportCardPng(`${r.s_zh} · ${r.ts.slice(0,10)}`, r.w.map(wLabel).join(' / '), [['乱获分', overfOf(tr), '#fbbf24'], ['0miss分', consOf(tr), '#22d3ee'], ['综合分', scoreOf(tr), '#34d399']], D.meta.rot_dim_labels, rotSeries);
+  }
+
+  // ---------- TAB 3: WEAPONS (Pure Independent Physical Outcomes) ----------
+  function renderWeapons() {
+    const el = document.getElementById('view-weapons');
+    const t = tierObj();
+    const byCh2All = [...D.weaponsBase].sort((a, b) => t.weapons[b.code].ch2 - t.weapons[a.code].ch2);
+    const byEggAll = [...D.weaponsBase].sort((a, b) => t.weapons[b.code].ch2_egg - t.weapons[a.code].ch2_egg);
+    const ch2Rank = new Map(byCh2All.map((x, i) => [x.code, i + 1]));
+    const eggRank = new Map(byEggAll.map((x, i) => [x.code, i + 1]));
+
+    const q = S.wpnSearch.trim().toLowerCase();
+    const list = D.weaponsBase.filter(w => {
+      if (!S.wpnShowKuma && w.kuma) return false;
+      if (S.wpnClsFilter !== 'all' && w.cls !== S.wpnClsFilter) return false;
+      if (q && !w.zh.toLowerCase().includes(q) && !w.en.toLowerCase().includes(q) && !w.code.includes(q)) return false;
+      return true;
+    }).sort((a, b) => {
+      const ta = t.weapons[a.code], tb = t.weapons[b.code];
+      if (S.wpnSort === 'ch2_egg') return tb.ch2_egg - ta.ch2_egg;
+      if (S.wpnSort === 'ch1') return (tb.ch1 ?? tb.ch2) - (ta.ch1 ?? ta.ch2);
+      return tb.ch2 - ta.ch2;
+    });
+
+    const w = W_MAP.get(S.wpnSelected) || list[0] || D.weaponsBase[0];
+    const tw = t.weapons[w.code];
+    const cw = S.wpnCompare ? W_MAP.get(S.wpnCompare) : null;
+    const ctw = cw ? t.weapons[cw.code] : null;
+    const wSeries = [{ values: tw.d, stroke: w.kuma ? '#fbbf24' : '#22d3ee', fill: w.kuma ? 'rgba(251,191,36,.2)' : 'rgba(34,211,238,.22)' }];
+    if (ctw) wSeries.push({ values: ctw.d, stroke: '#f59e0b', fill: 'rgba(245,158,11,.14)' });
+    const bSeries = [{ values: REG_BOSS_CODES.map(bc => S.wpnBossMode==='abs'?tw.b_abs[bc]:tw.b_rel[bc]), stroke: w.kuma ? '#fbbf24' : '#22d3ee', fill: w.kuma ? 'rgba(251,191,36,.2)' : 'rgba(34,211,238,.22)' }];
+    if (ctw) bSeries.push({ values: REG_BOSS_CODES.map(bc => S.wpnBossMode==='abs'?ctw.b_abs[bc]:ctw.b_rel[bc]), stroke: '#f59e0b', fill: 'rgba(245,158,11,.14)' });
+
+    const avgKing = round(KING_CODES.reduce((a, kc) => a + tw.kings[kc][0], 0) / KING_CODES.length, 2);
+    const scatterItems = D.weaponsBase
+      .filter(x => S.wpnShowKuma || !x.kuma)
+      .map(x => {
+        const tx = t.weapons[x.code];
+        return {
+          code: x.code, zh: x.zh, cls: x.cls, cls_zh: x.cls_zh, icon: getWpnIcon(x.code), kuma: x.kuma,
+          x: tx.ch2, y: tx.ch2_egg,
+          tipRows: [
+            ['无偏加通关率 (Ch2)', fmtS(tx.ch2, 2, '%/波'), tx.ch2 >= 0 ? 'pos' : 'neg'],
+            ['无偏加金蛋 (Ch2)', fmtS(tx.ch2_egg, 2, '蛋/波'), tx.ch2_egg >= 0 ? 'gold-t' : 'neg'],
+            ['固定班过波对照 (Ch1)', tx.ch1 === null ? '熊武无固定班' : fmtS(tx.ch1, 2, '%/波'), ''],
+          ],
+        };
+      });
+
+    const sortValStr = (x, tx) => S.wpnSort === 'ch2_egg' ? fmtS(tx.ch2_egg, 2, '蛋') : S.wpnSort === 'ch1' ? (tx.ch1 === null ? fmtS(tx.ch2, 2, '%') : fmtS(tx.ch1, 2, '%')) : fmtS(tx.ch2, 2, '%');
+    const sortPos = (tx) => S.wpnSort === 'ch2_egg' ? tx.ch2_egg >= 0 : S.wpnSort === 'ch1' ? (tx.ch1 ?? tx.ch2) >= 0 : tx.ch2 >= 0;
+
+    el.innerHTML = `<div class="split">
+      <aside class="sidebar">
+        <div class="filters">
+          <input class="input" id="wpn-q" placeholder="搜索武器..." value="${esc(S.wpnSearch)}" />
+          <div class="filter-row">
+            <select class="select" id="wpn-cls"><option value="all">全部类别</option>${D.weaponClasses.map(c=>`<option value="${c.code}" ${S.wpnClsFilter===c.code?'selected':''}>${esc(c.name_zh)}</option>`).join('')}</select>
+            <select class="select" id="wpn-sort">
+              <option value="ch2" ${S.wpnSort==='ch2'?'selected':''}>按无偏加通关率 Δ%</option>
+              <option value="ch2_egg" ${S.wpnSort==='ch2_egg'?'selected':''}>按无偏加金蛋 Δ蛋</option>
+              <option value="ch1" ${S.wpnSort==='ch1'?'selected':''}>按常规固定班 Δ%</option>
+            </select>
+          </div>
+          <label class="muted" style="cursor:pointer"><input type="checkbox" id="wpn-kuma" ${S.wpnShowKuma?'checked':''}/> 包含 8 把熊先生武器</label>
+        </div>
+        <div class="list-scroll">
+          ${list.map((x, idx) => {
+            const tx = t.weapons[x.code];
+            return `<div class="item-card ${x.code===w.code?'selected':''} ${x.code===S.wpnCompare?'compare':''}" data-wcode="${x.code}">
+              <div class="item-top"><span style="display:flex;align-items:center;gap:6px;min-width:0">${wIconHtml(x.code,22)}<span class="item-title">${idx+1}. ${esc(x.zh)}</span></span><span class="score-pill ${sortPos(tx)?'hi':'lo'}">${sortValStr(x, tx)}</span></div>
+              <div class="item-sub"><span>胜 ${fmtS(tx.ch2,2,'%')} · 蛋 ${fmtS(tx.ch2_egg,2)}</span><button class="cmp-btn ${x.code===S.wpnCompare?'active':''}" data-wcmp="${x.code}">对比</button></div>
+            </div>`;
+          }).join('')}
+        </div>
+      </aside>
+      <div class="stack">
+        <div class="card">
+          <div class="card-head">
+            <div style="display:flex;align-items:center;gap:12px">${wIconHtml(w.code,44)}<div><div class="card-title">${esc(w.zh)} <span class="badge ${w.kuma?'gold':'cyan'}">${esc(w.cls_zh)}</span></div><div class="muted">${esc(w.en)} · ${esc(w.code)} · 已移除人造综合分，仅看真实对局产出</div></div></div>
+            <button class="btn" id="wpn-png">导出 PNG</button>
+          </div>
+          <div class="dual-scores">
+            <div class="score-box cyan"><div class="lbl">加通关率（无偏全绿随机 Ch2 · #${ch2Rank.get(w.code)}/71）</div><div class="val ${tw.ch2>=0?'pos':'neg'}">${fmtS(tw.ch2,2,'%')} <small>/波</small></div><div class="sub">${w.kuma ? '全金班对照 Ch3: ' + fmtS(tw.ch3,2,'%') : '常规固定班对照 Ch1: ' + fmtS(tw.ch1,2,'%')}</div></div>
+            <div class="score-box amber"><div class="lbl">加金蛋（无偏全绿随机过波局 · #${eggRank.get(w.code)}/71）</div><div class="val ${tw.ch2_egg>=0?'gold-t':'neg'}">${fmtS(tw.ch2_egg,2)} <small>蛋/波</small></div><div class="sub">仅统计已过波波次，完全独立于过关率</div></div>
+            <div class="score-box violet"><div class="lbl">4 头目 EX 波击败贡献均值</div><div class="val ${avgKing>=0?'pos':'neg'}">${fmtS(avgKing,2,'%')}</div><div class="sub">横纲 ${fmtS(tw.kings.yokozuna[0],1,'%')} · 辰龙 ${fmtS(tw.kings.tatsu[0],1,'%')} · 巨颚 ${fmtS(tw.kings.jaw[0],1,'%')} · 三头目 ${fmtS(tw.kings.rengo[0],1,'%')}</div></div>
+          </div>
+          <div class="tier-mini-strip" style="margin-top:10px">
+            ${D.meta.tiers.map(tm => { const dt = D.tiers[tm.key]; const tx = dt ? dt.weapons[w.code] : null; return `<div class="tier-mini-box ${tm.key===S.tier?'active':''}" data-wtier="${tm.key}"><div class="tk">${esc(tm.short)}</div><div class="tv ${tx ? (tx.ch2>=0?'pos':'neg') : ''}">${tx ? fmtS(tx.ch2,2,'%') : '·'}</div><div class="tk">${tx ? '蛋 ' + fmtS(tx.ch2_egg,2) : '待加载'}</div></div>`; }).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">当前档位（${esc(D.meta.tiers.find(x=>x.key===S.tier).short)}）：无偏加通关率 (X) vs 无偏加金蛋 (Y)</div>
+            <span class="muted">全武器 Logo 自动避让防重叠 · 细线指向真实数值坐标 · 点击图标切换武器</span>
+          </div>
+          ${svgWeaponLogoScatter(scatterItems, { plotId: 'wpn_main', W: 820, H: 470, maxH: 520, iconSize: 24, xLabel: '无偏加通关率 Δ过波率 (%/波)', yLabel: '无偏加金蛋 Δ交付 (蛋/波)', xUnit: '%', yUnit: '蛋', selectedCode: w.code, clsHighlight: S.wpnClsFilter, qLabels: ['双高真神', '乱获刷蛋专精', '稳健过波专精', '双低吃力'] })}
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title">🔬 机制诊断（仅解释为什么强/弱，不参与强弱打分）</div></div>
+          <div class="grid-2">
+            <div><div class="muted" style="margin-bottom:4px"><b>6 维职能画像雷达</b></div><div class="radar-box">${svgRadar(D.meta.wpn_dim_labels, wSeries)}</div></div>
+            <div><div class="card-head" style="margin-bottom:4px"><span class="muted"><b>11 种常驻巨鲑反制雷达</b></span><div class="seg" id="wpn-bm"><button data-bm="abs" class="${S.wpnBossMode==='abs'?'active':''}">绝对处理</button><button data-bm="rel" class="${S.wpnBossMode==='rel'?'active':''}">相对短板</button></div></div><div class="radar-box">${svgRadar(REG_BOSSES.map(b=>b.name_zh), bSeries)}</div></div>
+          </div>
+          <div class="weak-box ${tw.wp.length?'':'ok'}" style="margin-top:10px">
+            <span style="font-weight:800;color:${tw.wp.length?'#f87171':'#34d399'}">${tw.wp.length?'机制短板与天敌':'无显著机制短板'}</span>
+            ${tw.wp.map(x => `<span class="weak-pill" title="${esc(x.detail)}">${esc(x.label)} (${x.score})</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">👑 4 种头目 EX 波专精表现</div></div>
+            <div class="grid-4">${KING_META.map(km => { const [dpp, tt] = tw.kings[km.code]; return `<div class="score-box"><div class="lbl">${esc(km.name_zh)}</div><div class="val" style="font-size:21px"><span class="${dpp>=0?'pos':'neg'}">${fmtS(dpp,2,'%')}</span></div><div class="sub">T=${tt}</div></div>`; }).join('')}</div>
+          </div>
+          <div class="card"><div class="card-head"><div class="card-title">6 段传说危险度过波 Δ% 演变</div><span class="muted">传说40 → 333% MAX</span></div>${svgLineCurve(D.meta.hazard_bin_labels, D.meta.hazard_bins.map(b => w.hz[b]?.beta), '#fbbf24', '%')}</div>
+        </div>
+      </div>
+    </div>`;
+
+    bindScatterTips(el);
+    document.getElementById('wpn-q').oninput = e => { S.wpnSearch = e.target.value; renderWeapons(); };
+    document.getElementById('wpn-cls').onchange = e => { S.wpnClsFilter = e.target.value; renderWeapons(); };
+    document.getElementById('wpn-sort').onchange = e => { S.wpnSort = e.target.value; renderWeapons(); };
+    document.getElementById('wpn-kuma').onchange = e => { S.wpnShowKuma = e.target.checked; renderWeapons(); };
+    el.querySelectorAll('#wpn-bm button').forEach(b => b.onclick = () => { S.wpnBossMode = b.dataset.bm; renderWeapons(); });
+    el.querySelectorAll('[data-wcode]').forEach(c => c.onclick = e => { if (e.target.dataset.wcmp) return; S.wpnSelected = c.dataset.wcode; renderWeapons(); });
+    el.querySelectorAll('[data-wcmp]').forEach(b => b.onclick = e => { e.stopPropagation(); S.wpnCompare = S.wpnCompare===b.dataset.wcmp?null:b.dataset.wcmp; renderWeapons(); });
+    el.querySelectorAll('[data-wtier]').forEach(b => b.onclick = () => { S.tier = b.dataset.wtier; renderAll(); });
+    el.querySelectorAll('[data-goto-wpn]').forEach(c => c.onclick = () => { document.getElementById('scatter-tip').style.display = 'none'; S.wpnSelected = c.dataset.gotoWpn; renderWeapons(); });
+    document.getElementById('wpn-png').onclick = () => exportCardPng(w.zh, `${w.cls_zh} · ${w.en}`, [['加通关率 Ch2', fmtS(tw.ch2,2,'%'), tw.ch2>=0?'#34d399':'#f87171'], ['加金蛋 Ch2', fmtS(tw.ch2_egg,2,'蛋'), tw.ch2_egg>=0?'#fbbf24':'#f87171'], ['4头目均值', fmtS(avgKing,2,'%'), '#22d3ee']], D.meta.wpn_dim_labels, wSeries);
+  }
+
+  // ---------- TAB 4: KINGS ----------
+  function renderKings() {
+    const el = document.getElementById('view-kings');
+    const t = tierObj(), kmSel = KING_META.find(k => k.code === S.kingSelected) || KING_META[0], kObj = t.kings[kmSel.code];
+    const wRanked = D.weaponsBase.map(w => ({ w, dpp: kObj.wpns[w.code][0], tt: kObj.wpns[w.code][1] })).sort((a, b) => b.dpp - a.dpp);
+    const specRanked = SPEC_CODES.map(sc => ({ sc, s: t.specials[sc], pp: t.specials[sc].kings[kmSel.code] })).sort((a, b) => b.pp - a.pp);
+    const heatBg = (v, mean) => {
+      if (v === null) return 'transparent';
+      const d = v - mean;
+      return d >= 0 ? `rgba(52,211,153,${clamp(d/14,0.08,0.5)})` : `rgba(248,113,113,${clamp(-d/14,0.08,0.5)})`;
+    };
+
+    el.innerHTML = `<div class="stack">
+      <div class="grid-4">
+        ${KING_META.map(km => {
+          const k = t.kings[km.code];
+          return `<div class="card" style="cursor:pointer;border-color:${km.code===S.kingSelected?'#fbbf24':'var(--border)'}" data-king="${km.code}">
+            <div class="card-head" style="margin-bottom:4px"><div class="card-title">${esc(km.name_zh)}</div><span class="badge ${km.code==='rengo'?'gold':'cyan'}">${k.n.toLocaleString()} 场</span></div>
+            <div style="font-size:30px;font-weight:900;color:${km.code==='rengo'?'#fbbf24':'#e8edf5'}">${k.clr ?? '-'}%</div>
+            <div class="muted">金 ${k.gold} · 银 ${k.silver} · 铜 ${k.bronze} · EX均交大 ${k.ex_spec_avg}/${km.code === 'rengo' ? 8 : 4}</div>
+          </div>`;
+        }).join('')}
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">潮位影响：4 头目 × 干 / 普通 / 满潮击败率</div></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>头目</th><th>干潮 (Low)</th><th>普通潮 (Normal)</th><th>满潮 (High)</th><th>极差</th></tr></thead><tbody>
+            ${KING_META.map(km => {
+              const k = t.kings[km.code], l = k.tide.low.clr, n = k.tide.normal.clr, h = k.tide.high.clr;
+              const diff = (l!==null&&n!==null&&h!==null) ? (Math.max(l,n,h)-Math.min(l,n,h)).toFixed(1) : '-';
+              return `<tr><td><b>${esc(km.name_zh)}</b></td><td class="heat-cell" style="background:${heatBg(l,k.clr)}">${l??'-'}%</td><td class="heat-cell" style="background:${heatBg(n,k.clr)}">${n??'-'}%</td><td class="heat-cell" style="background:${heatBg(h,k.clr)}">${h??'-'}%</td><td>${diff}%</td></tr>`;
+            }).join('')}
+          </tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">7 地图 × 4 头目击败率矩阵</div><span class="muted">绿色高于该头目均值 · 红色低于均值</span></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>地图</th>${KING_META.map(km=>`<th style="text-align:center">${esc(km.name_zh)}</th>`).join('')}</tr></thead><tbody>
+            ${D.stages.map(s => `<tr><td>${esc(s.name_zh)}</td>${KING_META.map(km => { const k = t.kings[km.code], v = k.stages[s.code]?.clr; return `<td class="heat-cell" style="background:${heatBg(v,k.clr)}">${v??'-'}%</td>`; }).join('')}</tr>`).join('')}
+          </tbody></table></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">【${esc(kmSel.name_zh)}】专精榜（基于 EX 波真实 4 武器 & 大招 RCT）</div>
+          <div class="pill-bar">${KING_META.map(km => `<button class="pill ${km.code===S.kingSelected?'active':''}" data-king="${km.code}">${esc(km.name_zh)}</button>`).join('')}</div>
+        </div>
+        <div class="grid-2-wide">
+          <div class="grid-2">
+            <div><div class="muted" style="margin-bottom:6px"><b>▲ 最克制 TOP 12 武器</b></div>${hbarList(wRanked.slice(0,12).map(x=>({label:x.w.zh,icon:wIconHtml(x.w.code,18),val:x.dpp})), -12, 12, '%')}</div>
+            <div><div class="muted" style="margin-bottom:6px"><b>▼ 最吃力 BOTTOM 12 武器</b></div>${hbarList(wRanked.slice(-12).reverse().map(x=>({label:x.w.zh,icon:wIconHtml(x.w.code,18),val:x.dpp})), -12, 12, '%')}</div>
+          </div>
+          <div>
+            <div class="muted" style="margin-bottom:6px"><b>⚡ 9 个大招对【${esc(kmSel.name_zh)}】击败率净拉动</b></div>
+            ${hbarList(specRanked.map(x=>({label:x.s.zh,val:x.pp})), -6, 6, '%')}
+          </div>
+        </div>
+      </div>
+    </div>`;
+    el.querySelectorAll('[data-king]').forEach(x => x.onclick = () => { S.kingSelected = x.dataset.king; renderKings(); });
+  }
+
+  // ---------- TAB 5: SPECIALS ----------
+  function renderSpecials() {
+    const el = document.getElementById('view-specials');
+    const t = tierObj();
+    const list = SPEC_CODES.map(sc => t.specials[sc]).sort((a, b) => b.score - a.score);
+    const sel = t.specials[S.specSelected] || list[0];
+    const cmp = t.specials[S.specCompare];
+    const sSeries = [{ values: [sel.t_0miss, sel.t_overf, sel.t_hard, sel.t_king], stroke: '#22d3ee', fill: 'rgba(34,211,238,.22)' }];
+    if (cmp && cmp.code !== sel.code) sSeries.push({ values: [cmp.t_0miss, cmp.t_overf, cmp.t_hard, cmp.t_king], stroke: '#f59e0b', fill: 'rgba(245,158,11,.15)' });
+
+    const heatCell = (v, scale) => `<td class="heat-cell" style="background:${v>=0?`rgba(52,211,153,${clamp(v/scale,0.08,0.5)})`:`rgba(248,113,113,${clamp(-v/scale,0.08,0.5)})`}">${fmtS(v, 2)}</td>`;
+
+    el.innerHTML = `<div class="stack">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">⚡ 9 大合法打工大招 · 去 v6.0 时代红利 RCT 实证评估</div>
+          <span class="badge emerald">已剔除 3 条脏 ultrashot · 同排班同危险度去中心化回归</span>
+        </div>
+        <div class="grid-2-wide">
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>大招</th><th>综合T</th><th>0miss Δ%</th><th>乱获 Δ蛋</th><th>高压硬仗 Δ%</th><th>头目 Δ%</th><th>团灭均剩</th></tr></thead><tbody>
+            ${list.map((s, i) => `<tr class="clickable" style="background:${s.code===sel.code?'rgba(34,211,238,.12)':''}" data-spec="${s.code}"><td>${i+1}</td><td><b>${esc(s.zh)}</b></td><td><span class="score-pill ${pillCls(s.score)}">${s.score}</span></td><td class="${s.clr_pp>=0?'pos':'neg'}">${fmtS(s.clr_pp,2,'%')}</td><td class="${s.egg_d>=0?'pos':'neg'}">${fmtS(s.egg_d,2)}</td><td class="${s.hard_pp>=0?'pos':'neg'}">${fmtS(s.hard_pp,2,'%')}</td><td class="${s.king_pp>=0?'pos':'neg'}">${fmtS(s.king_pp,2,'%')}</td><td>${s.usage.wipe_unused_avg}/2</td></tr>`).join('')}
+          </tbody></table></div>
+          <div>
+            <div class="card-head"><div class="card-title" style="font-size:13px">${esc(sel.zh)} vs <select class="select" id="spec-cmp" style="width:140px">${list.map(x=>`<option value="${x.code}" ${x.code===S.specCompare?'selected':''}>${esc(x.zh)}</option>`).join('')}</select></div></div>
+            <div class="radar-box" style="min-height:240px">${svgRadar(['0miss稳过', '乱获增产', '高压硬仗', '头目爆杀'], sSeries, 250, 20, 80)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">逐场景表现矩阵</div><span class="muted">左侧「高压硬仗」看 Δ过波率% · 右侧「黑夜福利关」看过关 Δ金蛋</span></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>大招</th>${D.meta.hard_scenarios.map(x=>`<th style="text-align:center">${esc(x.label)}<br/>(Δ胜%)</th>`).join('')}${D.meta.bonus_scenarios.map(x=>`<th style="text-align:center;border-left:1px solid #394356">${esc(x.label)}<br/>(Δ蛋)</th>`).join('')}</tr></thead><tbody>
+          ${list.map(s => `<tr><td><b>${esc(s.zh)}</b></td>${D.meta.hard_scenarios.map(x=>heatCell(s.events[x.key], 3.5)).join('')}${D.meta.bonus_scenarios.map(x=>heatCell(s.events[x.key], 1.5)).join('')}</tr>`).join('')}
+        </tbody></table></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">各波交大时机与个人“团灭留大率”</div><span class="muted">每人常规 3 波共 2 个大</span></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>大招</th><th>W1%</th><th>W2%</th><th>W3%</th><th>场均交大</th><th>团灭均剩</th><th>零交团灭%</th><th>EX使用率</th></tr></thead><tbody>
+            ${list.map(s => `<tr><td><b>${esc(s.zh)}</b></td><td>${s.usage.w1_pct}%</td><td>${s.usage.w2_pct}%</td><td>${s.usage.w3_pct}%</td><td>${s.usage.avg_used}</td><td class="${s.usage.wipe_unused_avg>0.85?'neg':''}">${s.usage.wipe_unused_avg}</td><td>${s.usage.wipe_zero_pct}%</td><td>${s.usage.ex_used_rate}%</td></tr>`).join('')}
+          </tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">全队团灭“留大不交”惨案分布（初始 8 个大）</div><span class="muted">越低危越爱捏大去死</span></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>危险度分段</th><th>团灭局数</th><th>均剩未交</th><th>剩≥4个大</th><th>零交团灭</th></tr></thead><tbody>
+            ${D.meta.wipe_team_bins.map(b => `<tr><td><b>${esc(b.label)}</b></td><td>${b.n.toLocaleString()}</td><td class="${b.avg_unused>=3.4?'neg':'pos'}"><b>${b.avg_unused} 个</b></td><td>${b.ge4_pct}%</td><td>${b.zero_used_pct}%</td></tr>`).join('')}
+          </tbody></table></div>
+        </div>
+      </div>
+    </div>`;
+
+    el.querySelectorAll('[data-spec]').forEach(r => r.onclick = () => { S.specSelected = r.dataset.spec; renderSpecials(); });
+    document.getElementById('spec-cmp').onchange = e => { S.specCompare = e.target.value; renderSpecials(); };
+  }
+
+  // ---------- TAB 6: AUDIT (3 Dedicated Collision-Free Weapon-Logo Scatter Plots) ----------
+  function renderAudit() {
+    const el = document.getElementById('view-audit');
+    const t40 = D.tiers.evp_40, tMax = D.tiers.max_333, t = tierObj();
+    const wPool = D.weaponsBase.filter(w => S.auditShowKuma || !w.kuma);
+
+    const clrEvolItems = wPool.map(w => {
+      const lo = t40.weapons[w.code].ch2, hi = tMax.weapons[w.code].ch2;
+      return {
+        code: w.code, zh: w.zh, cls: w.cls, cls_zh: w.cls_zh, icon: getWpnIcon(w.code), kuma: w.kuma,
+        x: lo, y: hi,
+        tipRows: [
+          ['传说40 加通关率', fmtS(lo, 2, '%/波'), lo >= 0 ? 'pos' : 'neg'],
+          ['333% MAX 加通关率', fmtS(hi, 2, '%/波'), hi >= 0 ? 'pos' : 'neg'],
+          ['333% − 传说40', fmtS(hi - lo, 2, 'pp'), hi - lo >= 0 ? 'pos' : 'neg'],
+        ],
+      };
+    });
+    const eggEvolItems = wPool.map(w => {
+      const lo = t40.weapons[w.code].ch2_egg, hi = tMax.weapons[w.code].ch2_egg;
+      return {
+        code: w.code, zh: w.zh, cls: w.cls, cls_zh: w.cls_zh, icon: getWpnIcon(w.code), kuma: w.kuma,
+        x: lo, y: hi,
+        tipRows: [
+          ['传说40 加金蛋', fmtS(lo, 2, '蛋/波'), lo >= 0 ? 'gold-t' : 'neg'],
+          ['333% MAX 加金蛋', fmtS(hi, 2, '蛋/波'), hi >= 0 ? 'gold-t' : 'neg'],
+          ['333% − 传说40', fmtS(hi - lo, 2, '蛋'), hi - lo >= 0 ? 'pos' : 'neg'],
+        ],
+      };
+    });
+    const max333DualItems = wPool.map(w => {
+      const c = tMax.weapons[w.code].ch2, e = tMax.weapons[w.code].ch2_egg;
+      return {
+        code: w.code, zh: w.zh, cls: w.cls, cls_zh: w.cls_zh, icon: getWpnIcon(w.code), kuma: w.kuma,
+        x: c, y: e,
+        tipRows: [
+          ['333% 加通关率 (Ch2)', fmtS(c, 2, '%/波'), c >= 0 ? 'pos' : 'neg'],
+          ['333% 加金蛋 (Ch2)', fmtS(e, 2, '蛋/波'), e >= 0 ? 'gold-t' : 'neg'],
+          ['333% 固定班过波 (Ch1)', tMax.weapons[w.code].ch1 === null ? '熊武无固定班' : fmtS(tMax.weapons[w.code].ch1, 2, '%/波'), ''],
+        ],
+      };
+    });
+
+    const bossHall = REG_BOSSES.map(b => {
+      const reg = D.weaponsBase.filter(w => !w.kuma).map(w => ({ w, rel: t.weapons[w.code].b_rel[b.code] })).sort((a,b)=>b.rel-a.rel);
+      const kuma = D.weaponsBase.filter(w => w.kuma).map(w => ({ w, abs: t.weapons[w.code].b_abs[b.code] })).sort((a,b)=>b.abs-a.abs)[0];
+      return { b, best: reg.slice(0,3), worst: reg.slice(-3).reverse(), kuma };
+    });
+
+    el.innerHTML = `<div class="stack">
+      <div class="card">
+        <div class="card-head" style="margin-bottom:0">
+          <div>
+            <div class="card-title">🎯 三套真实结果武器 Logo 散点图（零人造综合分 · 自动避让防重叠）</div>
+            <div class="muted">全部采用无偏全绿随机通道（Ch2）；图标被避让时会用细线与圆点标出其精确数值坐标，悬停看数值、点击跳转武器详情</div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <label class="muted" style="cursor:pointer"><input type="checkbox" id="aud-kuma" ${S.auditShowKuma?'checked':''}/> 包含 8 把熊武（取消可放大常规 63 把）</label>
+            <select class="select" id="aud-cls" style="width:150px"><option value="all">高亮：全部类别</option>${D.weaponClasses.map(c=>`<option value="${c.code}" ${S.auditClsFilter===c.code?'selected':''}>高亮：${esc(c.name_zh)}</option>`).join('')}</select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">散点图 ①：传说40 vs 333% MAX · 加通关率 (Δ%)</div><span class="badge cyan">y = x 对角线基准</span></div>
+          ${svgWeaponLogoScatter(clrEvolItems, { plotId: 'aud_clr', W: 780, H: 480, maxH: 500, iconSize: 24, showDiagonal: true, xLabel: '传说40 (160–199%) 无偏 Δ过波率 (%/波)', yLabel: '333% MAX 无偏 Δ过波率 (%/波)', xUnit: '%', yUnit: '%', clsHighlight: S.auditClsFilter })}
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">散点图 ②：传说40 vs 333% MAX · 加金蛋 (Δ蛋/波)</div><span class="badge gold">y = x 对角线基准</span></div>
+          ${svgWeaponLogoScatter(eggEvolItems, { plotId: 'aud_egg', W: 780, H: 480, maxH: 500, iconSize: 24, showDiagonal: true, xLabel: '传说40 (160–199%) 无偏 Δ过波金蛋 (蛋/波)', yLabel: '333% MAX 无偏 Δ过波金蛋 (蛋/波)', xUnit: '蛋', yUnit: '蛋', clsHighlight: S.auditClsFilter })}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">散点图 ③：333% MAX 难度下 · 加通关率 (X) vs 加金蛋 (Y)</div><span class="badge emerald">右上 = 过波与刷蛋双高 · 左上 = 刷蛋专精（如熊桶）· 右下 = 稳过专精</span></div>
+        ${svgWeaponLogoScatter(max333DualItems, { plotId: 'aud_333', W: 980, H: 520, maxH: 540, iconSize: 26, showDiagonal: false, xLabel: '333% MAX 无偏 Δ过波率 (%/波)', yLabel: '333% MAX 无偏 Δ过波金蛋 (蛋/波)', xUnit: '%', yUnit: '蛋', clsHighlight: S.auditClsFilter, qLabels: ['双高真神（高过波+高刷蛋）', '乱获刷蛋专精（高刷蛋）', '稳健过波专精（高过波）', '双低吃力'] })}
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">七档交叉验真 & 2026 未来班盲测成绩单</div></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>档位</th><th>对局</th><th>合格班</th><th>乱获×0miss r</th><th>Ch1v2 r</th><th>熊武 r</th><th>盲测胜率 r (MAE)</th><th>盲测均蛋 r (MAE)</th></tr></thead><tbody>
+          ${D.meta.tiers.map(tm => {
+            const dt = D.tiers[tm.key];
+            if (!dt) return `<tr><td><b>${esc(tm.short)}</b></td><td>${tm.matches.toLocaleString()}</td><td>${tm.qualified_fixed_rots}</td><td colspan="5" class="muted">按需加载中...</td></tr>`;
+            const v = dt.validation, bt = dt.predictor.backtest;
+            return `<tr><td><b>${esc(tm.short)}</b></td><td>${tm.matches.toLocaleString()}</td><td>${tm.qualified_fixed_rots}</td><td>${v.overf_cons_pearson}</td><td>${v.regular63_ch1_ch2_pearson}</td><td>${v.grizzco8_ch2_ch3_pearson}</td><td><b>${bt.full_r_clr}</b> (±${bt.full_mae_clr}%)</td><td><b>${bt.full_r_egg}</b> (±${bt.full_mae_egg})</td></tr>`;
+          }).join('')}
+        </tbody></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">11 种常驻巨大鲑鱼克星与天敌名人堂（当前档位: ${esc(D.meta.tiers.find(x=>x.key===S.tier).short)}）</div></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>巨大鲑鱼</th><th>相对最克制 Top 3 常规</th><th>相对最坐牢 Bottom 3 常规</th><th>最强熊武 (绝对分)</th></tr></thead><tbody>
+          ${bossHall.map(row => `<tr><td><b>${esc(row.b.name_zh)}</b></td><td>${row.best.map(x=>`<span class="wpn-chip" data-goto-wpn="${x.w.code}">${wIconHtml(x.w.code,16)}${esc(x.w.zh)} (${x.rel})</span>`).join(' ')}</td><td>${row.worst.map(x=>`<span class="wpn-chip" data-goto-wpn="${x.w.code}">${wIconHtml(x.w.code,16)}${esc(x.w.zh)} (${x.rel})</span>`).join(' ')}</td><td><span class="wpn-chip kuma" data-goto-wpn="${row.kuma.w.code}">${wIconHtml(row.kuma.w.code,16)}${esc(row.kuma.w.zh)} (${row.kuma.abs})</span></td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+    </div>`;
+    bindScatterTips(el);
+    document.getElementById('aud-kuma').onchange = e => { S.auditShowKuma = e.target.checked; renderAudit(); };
+    document.getElementById('aud-cls').onchange = e => { S.auditClsFilter = e.target.value; renderAudit(); };
+    el.querySelectorAll('[data-goto-wpn]').forEach(c => c.onclick = () => { document.getElementById('scatter-tip').style.display = 'none'; S.wpnSelected = c.dataset.gotoWpn; S.tab = 'weapons'; renderAll(); });
+  }
+
+  function renderCurrentReady() {
+    try { history.replaceState(null, '', '#' + buildShareHash()); } catch {}
+    if (S.tab === 'predict') renderPredict();
+    else if (S.tab === 'rotations') renderRotations();
+    else if (S.tab === 'weapons') renderWeapons();
+    else if (S.tab === 'kings') renderKings();
+    else if (S.tab === 'specials') renderSpecials();
+    else renderAudit();
+  }
+
+  function renderAll() {
+    renderTopbar();
+    try { history.replaceState(null, '', '#' + buildShareHash()); } catch {}
+    const needed = S.tab === 'audit' ? [S.tier, 'evp_40', 'max_333'] : [S.tier];
+    const missing = needed.filter(k => !D.tiers[k]);
+    const mySeq = ++renderSeq;
+    if (!missing.length) {
+      renderCurrentReady();
+      prefetchOtherTiers();
+      return;
+    }
+    const viewEl = document.getElementById('view-' + S.tab);
+    if (viewEl) viewEl.innerHTML = `<div class="card" style="text-align:center;padding:48px 20px;color:#94a3b8">⏳ 正在按需加载「${esc(D.meta.tiers.find(x => x.key === S.tier)?.label || S.tier)}」数据...</div>`;
+    ensureTiers(needed).then(() => {
+      if (mySeq !== renderSeq) return;
+      renderCurrentReady();
+      prefetchOtherTiers();
+    }).catch(err => {
+      if (mySeq !== renderSeq) return;
+      if (viewEl) viewEl.innerHTML = `<div class="card" style="color:#f87171;padding:30px">数据分片加载失败：${esc(err.message)}，请刷新页面重试。</div>`;
+    });
+  }
+
+  document.getElementById('btn-share-top').onclick = copyShareLink;
+  applyHashState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
